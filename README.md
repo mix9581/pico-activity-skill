@@ -40,7 +40,7 @@ claude plugin install pico-activity@pico-activity-market
 | Claude Code | 使用上面的通用安装或插件市场 | 已校验两个插件清单 |
 | 其他支持 SKILL.md 的助手 | 导入完整文件夹。没有脚本环境时可直接查询[活动清单](ACTIVITIES.md) | 能力取决于客户端 |
 
-手动解压后，目标目录下应直接看到 `SKILL.md`、`data/`、`scripts/` 和 `references/`。不要只复制一份说明。若未发现技能，打开新会话或重新加载客户端。只搜中文名能否命中由搜索引擎和各平台收录情况决定，分享时请带上完整仓库地址。
+手动解压后，目标目录下应直接看到 `SKILL.md`、`data/`、`scripts/` 和 `references/`。不要只复制一份说明。若未发现技能，打开新会话或重新加载客户端。[在 GitHub 搜索 PICO 活动 Skill](https://github.com/search?q=PICO%20%E6%B4%BB%E5%8A%A8%20Skill&type=repositories) 时请认准维护者 mix9581。只搜中文名能否命中由各平台收录情况决定，分享时请带上完整仓库地址。
 
 ## 从第一次查询到领奖
 
@@ -68,6 +68,7 @@ python -X utf8 scripts/pico.py show unbox
 ## 数据和隐私
 
 - 活动资料由维护者统一更新 [JSON 数据](skills/productivity/pico-activity/data/activities.json)。客户端仅请求 GitHub 的固定公共地址，核验失败会保留已通过检查的本地版本并显示提示。规则数据同步不会自动安装或执行远程程序。
+- 首选 GitHub Raw，失败时再试 GitHub API。匿名 API 可能被限流。若两者都不可用，先用 `--offline list` 看已核验的本地快照或查阅[网页清单](ACTIVITIES.md)，恢复联网后重新 `sync`。无需提供 GitHub 密码或令牌。
 - 默认档案位于本机 `~/.pico-activity/private.sqlite3`。数据库没有额外加密。使用共享设备、云端运行器或多人聊天前，先核实可见范围。用户本人同意后才查看原值或将资料填入第三方表单。请勿在 Issue 中贴 UID、作品链接、截图或账户凭据。
 - 多个客户端在同一个系统账号、同一个本地目录下可共用记录。云端和不同电脑之间不会自动同步私人数据。只建议一个宿主负责定时发送。
 
