@@ -31,3 +31,15 @@ DeepSeek Harness 用 `dsh headless --json`，Kimi Code 用 `kimi --output-format
 - [浏览器演练](../tests/browser_smoke.py) 在隔离的无头 Chromium 中拦截全部请求，以本地页面模拟字段和提交回执。验证 5 个字段读回、原有值保留、用户同意项不勾选、表单不符时停止。线上页面结构变化时需要重新核实。
 
 详见[维护与验证命令](../MAINTAINING.md)。定时投递能力随宿主、账号权限和运行环境变化。本次验证了单次检查、回执和重复运行，未开启真实自动推送。
+
+## 从公开仓库重新安装
+
+在一个独立的空白 Git 项目中，从公开仓库用 npx skills 选择 pico-activity，限定安装到项目的 Codex 技能目录。实际得到 `.agents/skills/pico-activity/`。比对 15 份技能文件，全数与清单一致。此步使用通用安装器，未让 Codex 模型实际运行会话。
+
+把[安装副本验收脚本](../tests/verify_install.py)指向这个目录，从 GitHub 获取公开版 2026121701 的 15 条活动，随后隔离运行个人建档、提醒及送达确认、投稿预览、模拟确认、回传以及领奖。每次调用使用独立 Python 进程并复用同一测试档案。测试完成自动移除临时档案。
+
+```sh
+python -B -X utf8 tests/verify_install.py /path/to/installed/pico-activity --live
+```
+
+再次让三个客户端分别从安装副本加载技能。三者均能独立回答开箱首次投稿须在 2027 年 1 月 4 日 12 时前完成、数据回传需在 2 月 3 日 12 时前走另一张表，且创作者可以拒绝转载。22 项离线回归测试、另行运行的浏览器模拟和两份 Claude 清单的严格校验均通过。

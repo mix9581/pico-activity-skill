@@ -35,6 +35,8 @@ python -B -X utf8 -m unittest discover -s tests
 python -B -X utf8 tools/maintain.py build
 ```
 
+分发后可用 `python -B -X utf8 tests/verify_install.py /path/to/installed/pico-activity --live` 从已安装副本跑一次独立验收。此命令在线下载公共规则，随后在临时目录内运行模拟流程，不会提交真实表单。
+
 可选的浏览器测试需要开发环境已有 Playwright 和 Chromium，运行 `python -B -X utf8 tests/browser_smoke.py`。它使用离线模拟页和虚构内容，不发真实问卷。更改 Claude 清单后运行 `claude plugin validate . --strict`。
 
 打包从固定清单读取文件。维护代码版本时同步修改脚本和两个插件清单的版本。为新标签发布 dist 文件夹中的 ZIP、同内容的 .skill 和 SHA256SUMS.txt。不要把本地数据库、截图、CLI 日志、凭据或用户历史记录提交到 Git。
