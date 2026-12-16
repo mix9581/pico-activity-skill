@@ -1,0 +1,15 @@
+{
+  "name": "pico-activity-market",
+  "owner": {
+    "name": "mix9581"
+  },
+  "plugins": [
+    {
+      "name": "pico-activity",
+      "source": "./",
+      "description": "PICO 活动助手，查询活动、跟踪报名和投稿、回传及领奖提醒。",
+      "version": "1.0.0"
+    }
+  ],
+  "description": "为 PICO 玩家和创作者提供中文活动信息与投稿跟踪。"
+}

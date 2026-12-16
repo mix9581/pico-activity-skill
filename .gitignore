@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.coverage
+*.db*
+*.sqlite*
+.pico-activity/
+.env*
+*profile*.json
+artifacts/
+dist/
+*.zip
+.DS_Store

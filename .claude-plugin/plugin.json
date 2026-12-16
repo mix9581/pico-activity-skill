@@ -1,0 +1,12 @@
+{
+  "name": "pico-activity",
+  "version": "1.0.0",
+  "description": "PICO 活动助手，查询活动、跟踪报名和投稿、回传及领奖提醒。",
+  "skills": [
+    "./skills/productivity/pico-activity"
+  ],
+  "homepage": "https://github.com/mix9581/pico-activity-skill",
+  "author": {
+    "name": "mix9581"
+  }
+}

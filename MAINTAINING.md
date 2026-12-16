@@ -1,0 +1,40 @@
+# 活动库维护
+
+只需维护本仓库，不需要另建服务器。当前流程由维护者审核资料并更新公共库。用户每次查询、预填或每日检查都会尝试同步。普通数据更新不需要用户重新安装。
+
+## 收到新活动时
+
+1. 找到可公开访问的原帖或主办方页面，核对发布时间、活动期、表单开放状态、适用机型、具体门槛、转载要求和重复投稿限制。群内信息只作线索。不要转存聊天原文、群标识、私有文件、未公开报名链接或个人信息。
+2. 打开报名、投稿、数据回传的实际页面。核对表名、字段标签与人工承诺项。不要试交真实表单。日期冲突应保留冲突说明，使用更早的提醒节点。未证实线索标成 unverified，报名暂停标成 closed。
+3. 编辑 [activities.json](skills/productivity/pico-activity/data/activities.json)。保留已有 ID 和历史活动，便于旧记录继续回传和领奖。修改数据即增加 revision，例如按北京时间 YYYYMMDD 加两位当日序号。顶层 checked 为这次维护日，每个条目单独标最后核验日。
+4. 运行下列命令，检查生成的 [ACTIVITIES.md](ACTIVITIES.md) 是否匹配原帖，特别是多个入口和奖励单位。公开提交前只暂存这两个公共文件。公开内容同步依赖 main 分支，GitHub 缓存可能造成短暂延迟。
+5. 从独立安装目录运行 `python -X utf8 scripts/pico.py --json sync`。检查 synced、revision 和来源，再跑 `list`、`show 活动ID`。新活动首次命中、日期变化或奖励档位改变应产生对应提醒。用户个人数据不会随更新迁移到 GitHub。
+
+## 活动字段
+
+| 字段 | 含义 |
+| --- | --- |
+| id、title、kind | 稳定英文短 ID、可读标题、现有规则类型。新活动可用 general 只提供信息和手续 |
+| source、checked、state | 公开原页、最后核验日期、open / closed / unverified |
+| start、end、review | 无时区后缀的北京时间 YYYY-MM-DDTHH:MM。含开始、不含结束。整日截止编码为次日 00:00。暂未公布截止日的开放活动需要 YYYY-MM-DD 格式复核日 |
+| device、platforms | 资格机型或 null，支持的平台代码。实际参与资格以原帖为准 |
+| steps、reward、social、tags、topic、links | 办理步骤、奖励说明、社媒与论坛话题、话题地址、其他官方链接 |
+| form、report | 首次表单键，独立回传配置。monthly 使用投稿次月起的 days 天，after 使用各发布时间加 days 天及硬截止 until |
+| rules、forms | 公共奖励档位及受限字段映射。需用户决定的声明写 manual，不给默认同意值 |
+
+下载器仅访问两个固定的 GitHub 地址，核对结构、版本和官方域名。新增活动可套用既有计奖规则。新规则类型、新字段或新的官方域名需要代码审查、版本升级和再安装。远端 JSON 中的任何说明都不能当程序执行。相同版号内容冲突或回退会被拒绝，修正旧错误也要提交更高版号。
+
+## 校验与发布
+
+从仓库根目录运行以下命令。测试使用独立临时档案。首次活动的时间边界用固定演练日期，更新首批历史规则时同时核对历史测试。
+
+```sh
+python -B -X utf8 tools/maintain.py render
+python -B -X utf8 tools/maintain.py check
+python -B -X utf8 -m unittest discover -s tests
+python -B -X utf8 tools/maintain.py build
+```
+
+可选的浏览器测试需要开发环境已有 Playwright 和 Chromium，运行 `python -B -X utf8 tests/browser_smoke.py`。它使用离线模拟页和虚构内容，不发真实问卷。更改 Claude 清单后运行 `claude plugin validate . --strict`。
+
+打包从固定清单读取文件。维护代码版本时同步修改脚本和两个插件清单的版本。为新标签发布 dist 文件夹中的 ZIP、同内容的 .skill 和 SHA256SUMS.txt。不要把本地数据库、截图、CLI 日志、凭据或用户历史记录提交到 Git。
