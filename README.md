@@ -4,6 +4,8 @@
 
 [查看活动和投稿入口](ACTIVITIES.md) · [安装与常见问题](docs/productivity/pico-activity.md) · [验证记录](docs/verification.md) · [维护活动库](MAINTAINING.md)
 
+[v1.1.0 发行包](https://github.com/mix9581/pico-activity-skill/releases/tag/v1.1.0) 支持安装引导和提醒交接。旧版仍能同步国内活动，升级技能后才能使用新功能。
+
 这是独立的中文社区项目，与 PICO 官方无隶属关系。公开规则有变动时，以活动原帖和当前问卷为准。
 
 ## 安装
@@ -36,7 +38,7 @@ claude plugin install pico-activity@pico-activity-market
 | DeepSeek Harness | 在项目根目录放入 `.agents/skills/pico-activity/`，打开该项目的新会话 | 本机 headless 实测通过 |
 | Antigravity | 使用项目 `.agents/skills/pico-activity/` 或全局 `~/.gemini/config/skills/pico-activity/`。[官方说明](https://antigravity.google/docs/skills/) | 本机 CLI 实测通过 |
 | WorkBuddy | 技能页点「添加技能」再点「上传技能」，选择 ZIP 包。[官方说明](https://www.workbuddy.cn/docs/workbuddy/From-Beginner-to-Expert-Guide/FAQ) | 提供适配说明 |
-| Codex | 让技能安装器从上方仓库的 `skills/productivity/pico-activity` 安装，或复制到 `~/.agents/skills/pico-activity/` | 提供发现元数据和格式校验 |
+| Codex | 让技能安装器从上方仓库的 `skills/productivity/pico-activity` 安装，或复制到 `~/.agents/skills/pico-activity/` | 已实测通用安装、首次建档与私聊试收 |
 | Claude Code | 使用上面的通用安装或插件市场 | 已校验两个插件清单 |
 | 其他支持 SKILL.md 的助手 | 导入完整文件夹。没有脚本环境时可直接查询[活动清单](ACTIVITIES.md) | 能力取决于客户端 |
 

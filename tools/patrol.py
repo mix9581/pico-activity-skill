@@ -128,7 +128,16 @@ def comments(fetch):
     raise ValueError("评论过多，请分批检查")
 
 
-def browser_forum(dest, name=None):
+def rule_posts(data, now):
+    # Include expired submission windows with outstanding reporting deadlines.
+    return sorted({e["source"] for e in c.all_events(data)
+                   if PUBLIC_POST.fullmatch(e["source"]) and e["state"] == "open" and
+                   (c.period(e, now) != "已截止" or e.get("report", {}).get("until", "") > now.isoformat()
+                    or (e.get("report", {}).get("mode") == "monthly" and e.get("end")
+                        and c.stamp(e["end"]) + timedelta(days=40) >= now))})[:30]
+
+
+def browser_forum(dest, name=None, posts=()):
     """One interactive browser check. Do not touch user-owned spaces or tabs."""
     app = shutil.which("ego-browser")
     c.require(app, "本机没有 ego-browser，可改用 --forum-file")
@@ -136,21 +145,26 @@ def browser_forum(dest, name=None):
     c.require(re.fullmatch(r"PICO 活动维护[\w -]{1,56}", name), "请使用独立的维护任务空间")
     def run(file):
         script = Path(__file__).with_name(file).resolve().as_uri()
-        expr = "globalThis.picoPublicSpace=" + json.dumps(name, ensure_ascii=True) + ";await import('" + script + "')"
+        ids = [url.split("/")[-1] for url in posts if PUBLIC_POST.fullmatch(url)]
+        expr = ("globalThis.picoPublicSpace=" + json.dumps(name, ensure_ascii=True)
+                + ";globalThis.picoRuleIds=" + json.dumps(ids) + ";await import('" + script + "')")
         res = subprocess.run([app, "nodejs", "-e", expr], capture_output=True, encoding="utf-8",
-                             errors="replace", timeout=65)
+                             errors="replace", timeout=65 + 12 * len(ids))
         c.require(not res.returncode, "浏览器检查失败，请核对当前任务空间")
         return res.stdout + "\n" + res.stderr
     result = run("forum.mjs")
     line = next((s for s in result.splitlines() if s.startswith("PICO_PUBLIC_JSON ")), "")
     c.require(line, "未能读取论坛活动列表，不能报告没有变化")
-    groups = json.loads(line[len("PICO_PUBLIC_JSON "):])
+    res = json.loads(line[len("PICO_PUBLIC_JSON "):])
+    groups, reports = res["groups"], res["reports"]
+    c.require(set(reports) == set(posts))
+    c.require(all(v is None or re.fullmatch(r"[0-9a-f]{64}", v) for v in reports.values()))
     c.require(isinstance(groups, list) and len(groups) == 2 and all(isinstance(g, list) for g in groups))
     path = dest / "forum.json"
     atomic(path, [item for group in groups for item in group])
-    posts = import_forum(path)
+    rows = import_forum(path)
     run("finish-forum.mjs")
-    return posts
+    return rows, reports
 
 
 def checked_sources(file, known, now):
@@ -254,11 +268,37 @@ def collect(d, now, previous, forum, scanner=scan, fetch=fb.gh, checked=None, li
             "notes": "需浏览器核对的来源没有结论。群内线索需授权及公开复核。没有自动发布或回复。"}
 
 
+def public_status(d, download=c.download):
+    for url in (c.RAW, c.API):
+        try:
+            remote = c.validate(download(url))
+            same = c.digest(d) == c.digest(remote)
+            return {"status": "线上内容与本地一致" if same else "内容有差异，核对版本及缓存",
+                    "revision": remote["revision"], "source": url}
+        except (OSError, ValueError, TypeError, KeyError, AttributeError, IndexError):
+            continue
+    return {"status": "未能核实线上版本", "revision": None}
+
+
+def compare_posts(fresh, previous):
+    by_url = dict(previous.get("post_hashes", {}))
+    results = {}
+    for url, fingerprint in fresh.items():
+        if fingerprint is None:
+            results[url] = "未读到正文，待核"
+        else:
+            before = by_url.get(url)
+            results[url] = "初次比对" if before is None else "无变化" if before == fingerprint else "正文或入口变化，待核"
+            by_url[url] = fingerprint
+    return {"post_hashes": by_url, "post_checks": results}
+
+
 def brief(report, d):
     """Only validated public catalog data and aggregated results go to the review conversation."""
     r = report
     return {"time": r["time"], "revision": r["revision"],
             "pages": {name: p["status"] + " " + p.get("delta", "") for name, p in r["pages"].items()},
+            "public_sync": r.get("public_sync"), "post_checks": r.get("post_checks", {}),
             "forum_posts": r["forum_posts"], "entry_count": len(c.all_events(d)),
             "matched_urls": len(r["links"]["matched"]), "new_or_changed": len(r["links"]["changes"]),
             "queue": r["queue"], "observations": r.get("observations", {}), "github": {k: {name: v.get(name) for name in ("status", "total", "changed", "open")}
@@ -269,6 +309,52 @@ def brief(report, d):
                         "entry_links": e.get("entry_links"), "start": e.get("start"),
                         "current": c.period(e, datetime.fromisoformat(r["time"]))} for e in c.all_events(d)],
             "notes": r["notes"]}
+
+
+def overview(report, data):
+    """Render only trusted labels and validated links. Do not copy response text or comments."""
+    names = {e["id"]: e["title"] for e in c.all_events(data)}
+    status = report.get("public_sync", {})
+    checks = report.get("post_checks", {})
+    lines = ["# PICO 活动维护台", "",
+             f"北京时间 {report['time'].replace('T', ' ')}。本地活动库 {data['revision']}，"
+             + status.get("status", "未校验线上版本") + "。",
+             "", "[公共清单](https://github.com/" + c.REPO + "/blob/main/ACTIVITIES.md) · "
+             + "[反馈入口](" + fb.WEB + ") · [本轮数据](latest.json) · [复核简报](brief.json)", "",
+             "## 优先核对", ""]
+    for row in report["queue"]:
+        lines.append(f"- [{names[row['event']]}]({row['source']})，{row['reason']}")
+    if not report["queue"]:
+        lines.append("没有命中本轮复核条件的记录。")
+    lines += ["", "## 公开来源", "", "| 来源 | 脚本读取 | 正文比对 | 另行核对 |",
+              "| --- | --- | --- | --- |"]
+    for name, item in report["pages"].items():
+        note = report["observations"].get(item["url"])
+        obs = note["date"] + " " + note["verdict"] if note else "暂无"
+        lines.append(f"| [{name}]({item['url']}) | {item['status']} | {item.get('delta', '未比较')} | {obs} |")
+    lines += ["", f"论坛筛选 {report['forum_posts']} 帖。本轮各来源新增或变化链接 {len(report['links']['changes'])} 个。"
+              "未知链接只作线索，不代表活动已经开放。", ""]
+    for item in report["links"]["changes"]:
+        url = item["url"]
+        c.trusted(url)
+        lines.append(f"- [{urlsplit(url).hostname} 的{item['change']}链接]({url})，"
+                     + ("已在库内" if item["known"] else "待人工核实"))
+    if checks:
+        lines += ["", "## 官方活动原帖正文和入口", ""]
+        for url, state in checks.items():
+            title = "、".join(e["title"] for e in c.all_events(data) if e["source"] == url)
+            lines.append(f"- [{title}]({url})，{state}")
+    lines += ["", "## 反馈处理", ""]
+    for key, label in (("issues", "问题"), ("comments", "留言")):
+        item = report["github"][key]
+        count = str(item["total"]) if item["total"] is not None else "未知"
+        lines.append(f"- {label} · {item['status']}，总数 {count}")
+        rows = {entry["url"]: entry for entry in item.get("open", []) + item["changed"]}
+        for obj in rows.values():
+            lines.append(f"  - [#{obj['number']} {fb.KINDS[obj['kind']]}]({obj['url']}) "
+                         + obj["state"] + "，" + obj["next"])
+    lines += ["", report["notes"]]
+    return "\n".join(lines) + "\n"
 
 
 def atomic(path, obj):
@@ -296,17 +382,21 @@ def main():
     known = set(json.loads(SOURCES.read_bytes()).values()) | {
         url for event in c.all_events(d) for url in c.links(d, event).values()}
     checked = checked_sources(args.verified_file, known, now)
-    live = False
+    live, fingerprints = False, {}
     if args.forum_live:
         try:
-            forum.extend(browser_forum(dest, args.space_name))
+            rows, fingerprints = browser_forum(dest, args.space_name, rule_posts(d, now))
+            forum.extend(rows)
             live = True
         except (OSError, subprocess.SubprocessError, TypeError, KeyError, ValueError):
             print("论坛实时提取未完成，需浏览器复核。其他检查继续。")
     report = collect(d, now, prev, forum, checked=checked, live_forum=live)
+    report.update(compare_posts(fingerprints, prev))
+    report["public_sync"] = public_status(d)
     atomic(dest / now.strftime("patrol-%Y%m%d-%H%M%S-%f.json"), report)
     atomic(dest / "brief.json", brief(report, d))
     atomic(path, report)
+    (dest / "overview.md").write_text(overview(report, d), encoding="utf-8")
     print("北京时间", report["time"], "公共库", d["revision"], "本机报告", path)
     for name, p in report["pages"].items():
         note = report["observations"].get(p["url"])
@@ -315,6 +405,8 @@ def main():
           "新增或变化", len(report["links"]["changes"]), "待复查", len(report["queue"]))
     for kind, r in report["github"].items():
         print("GitHub", kind, r["status"], "总数", r["total"], "有变", len(r["changed"]))
+    print("线上", report["public_sync"]["status"], report["public_sync"]["revision"])
+    print("本轮正文", len(fingerprints), "需复核", sum("待核" in s for s in report["post_checks"].values()))
     print(report["notes"])
 
 

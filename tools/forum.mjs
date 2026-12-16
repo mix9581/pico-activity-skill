@@ -28,4 +28,23 @@ for (const url of pages) {
   })
   groups.push(rows)
 }
-console.log("PICO_PUBLIC_JSON " + JSON.stringify(groups))
+const reports = {}
+const {createHash} = await import("node:crypto")
+for (const id of globalThis.picoRuleIds || []) {
+  if (!/^\d{16,22}$/.test(id)) throw new Error("只检查已知公开帖")
+  const url = "https://bbs.picoxr.com/post/" + id
+  reports[url] = null
+  try {
+    await p.goto(url)
+    await p.waitForFunction(() => Boolean(document.querySelector(".community-post-detail article")?.innerText?.trim()), undefined, {timeout: 7000})
+    const fields = await p.evaluate(() => {
+      const body = document.querySelector(".community-post-detail article")
+      const text = body.innerText.replace(/\s+/g, " ").trim()
+      return [text, [...body.querySelectorAll("a[href]")].map(a => a.href)]
+    })
+    if (fields[0].length > 110) reports[url] = createHash("sha256").update(JSON.stringify(fields)).digest("hex")
+  } catch {
+    // Leave this source unresolved. It must never be treated as unchanged.
+  }
+}
+console.log("PICO_PUBLIC_JSON " + JSON.stringify({groups, reports}))

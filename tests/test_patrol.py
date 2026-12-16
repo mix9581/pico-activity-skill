@@ -85,6 +85,39 @@ class Maintenance(unittest.TestCase):
         self.assertIsNone(second["comments"]["total"])
         self.assertFalse(p.inbox(second, fixture)["comments"]["changed"])
 
+    def test_known_body_changes_and_failed_retrieval(self):
+        self.assertIn(EVENT, p.rule_posts(FEED, NOW))
+        self.assertIn(EVENT, p.rule_posts(FEED, p.c.stamp("2027-01-15T12:00")))
+        self.assertNotIn(EVENT, p.rule_posts(FEED, p.c.stamp("2027-02-04T12:00")))
+        initial = p.compare_posts({EVENT: "one"}, {})
+        failed = p.compare_posts({EVENT: None}, initial)
+        self.assertIn("待核", failed["post_checks"][EVENT])
+        self.assertEqual(p.compare_posts({EVENT: "one"}, failed)["post_checks"][EVENT], "无变化")
+        changed = p.compare_posts({EVENT: "two"}, failed)
+        self.assertIn("变化", changed["post_checks"][EVENT])
+
+    def test_remote_comparison_and_fallback(self):
+        self.assertIn("一致", p.public_status(FEED, lambda url: FEED)["status"])
+        self.assertIn("差异", p.public_status(FEED, lambda url: {**FEED, "revision": 10})["status"])
+        def fallback(url):
+            if url == p.c.RAW:
+                raise OSError("offline")
+            return FEED
+        self.assertEqual(p.public_status(FEED, fallback)["source"], p.c.API)
+        self.assertIsNone(p.public_status(FEED, lambda url: {})["revision"])
+
+    def test_review_packet_omits_message_bodies(self):
+        import review
+        def empty(url):
+            return {"url": url, "status": "待核", "links": []}
+        report = p.collect(FEED, NOW, {}, [{"title": "NEVER_FORWARD", "url": EVENT}], empty, no_issues)
+        packet = review.packet(report, FEED)
+        self.assertNotIn("NEVER_FORWARD", packet)
+        self.assertNotIn("NEVER_FORWARD", p.overview(report, FEED))
+        self.assertIn("反馈处理", p.overview(report, FEED))
+        self.assertIn("booking.picoxr.com", packet)
+        self.assertIn("2027-02-03T12:00", packet)
+
     def test_manual_status_is_separate_and_dated(self):
         with tempfile.TemporaryDirectory() as tmp:
             file = Path(tmp) / "checked.json"
