@@ -8,13 +8,17 @@ from contextlib import closing
 from datetime import datetime
 from pathlib import Path
 
-from catalog import SH, deadline, details, load, period, require, stamp
+from catalog import all_events, SH, deadline, details, load, period, require, stamp
 from forms import preview
 from records import DEFAULT_HOME, STAGE_NAMES, connect, display_profile, erase, profile, put, update_profile, works
 from reminders import ack, checkin, daily
 from rewards import estimate
 
-VERSION = "1.0.0"
+import onboarding
+import feedback
+from reminders import notification
+
+VERSION = "1.1.0"
 
 
 def parser():
@@ -25,8 +29,23 @@ def parser():
     p.add_argument("--offline", action="store_true", help="只使用已校验缓存和随包数据")
     p.add_argument("--json", action="store_true", help="结构化输出")
     apps = p.add_subparsers(dest="cmd", required=True)
+    apps.add_parser("welcome", help="首次引导、已选择提醒和核验状态")
+    apps.add_parser("setup", help="从标准输入接收用户明确同意的建档或提醒设置")
+    apps.add_parser("handoff", help="把同一用户的定时要求交给有权限的客户端")
+    apps.add_parser("bind", help="只登记从客户端实际查询到的回执")
+    notify = apps.add_parser("notify", help="生成需要投递的私人提醒，送达后再 ack")
+    notify.add_argument("--request", help="宿主任务校验偏好版本，旧任务静默")
+    notify.add_argument("--trial", action="store_true", help="用户需要立即试收一次时使用")
+    fb = apps.add_parser("feedback", help="先查重、生成匿名草稿，逐次授权后才可提交")
+    modes = fb.add_subparsers(dest="mode", required=True)
+    modes.add_parser("prepare")
+    modes.add_parser("discard").add_argument("draft")
+    send = modes.add_parser("send")
+    send.add_argument("draft")
+    send.add_argument("--confirm-public", required=True)
     apps.add_parser("sync", help="从 GitHub 校验并更新公共活动库")
     listing = apps.add_parser("list", help="活动清单和最晚开打日期")
+    listing.add_argument("--international", action="store_true", help="包含海外项目，自行核对地区资格")
     listing.add_argument("--all", action="store_true", help="含待核实、结束和暂停条目")
     apps.add_parser("show", help="查看规则、入口和奖励").add_argument("event")
     apps.add_parser("profile", help="脱敏查看档案及缺项")
@@ -70,23 +89,43 @@ def read_input():
 
 def dispatch(db, args, now):
     cmd = args.cmd
+    if cmd == "feedback":
+        if args.mode == "discard":
+            return feedback.discard(db, args.draft)
+        require(not args.offline and not args.at, "离线或演练模式不连接 GitHub 反馈接口")
+        if args.mode == "send":
+            return feedback.submit(db, args.draft, args.confirm_public, now)
+        return feedback.prepare(db, load(db, online=False)[0], read_input(), now, VERSION)
+    if cmd == "welcome":
+        return onboarding.inspect(db, now)
+    if cmd == "setup":
+        return onboarding.configure(db, read_input(), now)
+    if cmd == "handoff":
+        return onboarding.handoff(db, now, args.home)
+    if cmd == "bind":
+        require(not args.at, "演练时间下不能核验真实调度")
+        return onboarding.register(db, read_input(), now)
     if cmd == "profile":
         return display_profile(profile(db))
     if cmd == "save":
         return update_profile(db, read_input())
     if cmd == "ack":
-        return ack(db, args.ticket)
+        return ack(db, args.ticket, now)
     if cmd == "forget":
+        had_host = args.which == "all" and onboarding.state(db).get("binding", {}).get("status") in ("active", "paused")
         erase(db, args.which, args.key)
-        return {"notice": "已清除指定本地记录。官方平台数据不受影响。"}
-    d, meta = load(db, online=not args.offline and cmd in ("sync", "list", "show", "daily", "preview"))
+        return {"notice": "已清除指定本地记录。官方平台数据不受影响。" +
+                ("请在原宿主核对并移除定时任务，删除本地数据不会删除外部任务。" if had_host else "")}
+    d, meta = load(db, online=not args.offline and cmd in ("sync", "list", "show", "daily", "preview", "notify"))
     meta.update(revision=d["revision"], checked=d["checked"], time=now.isoformat(timespec="minutes"))
-    events = {e["id"]: e for e in d["events"]}
+    events = {e["id"]: e for e in all_events(d)}
     if hasattr(args, "event"):
         require(args.event in events, "没有此活动，请先用 list --all 查看 ID")
         e = events[args.event]
     if cmd == "sync":
         return {"meta": meta, "count": len(events), "synced": meta["source"].startswith("GitHub")}
+    if cmd == "notify":
+        return {"meta": meta, **notification(db, d, now, trial=args.trial, warning=meta["warning"], request=args.request)}
     if cmd == "daily":
         result = daily(db, d, now, args.mark)
         if args.digest:
@@ -98,7 +137,9 @@ def dispatch(db, args, now):
     records = works(db)
     if cmd == "list":
         p, rows = profile(db), []
-        for item in d["events"]:
+        for item in all_events(d):
+            if item.get("region") == "international" and not (args.all or args.international):
+                continue
             state = period(item, now)
             if not args.all and state not in ("进行中", "未开始"):
                 continue
@@ -154,7 +195,25 @@ def render(result):
         print(f"北京时间 {meta['time']}  ·  {meta['source']} {meta['revision']}  ·  核验 {meta['checked']}")
         if meta["warning"]:
             print("提示 " + meta["warning"])
-    if "events" in result:
+    if "step" in result and "schedule_status" in result:
+        print("PICO 活动助手 · 本机档案")
+        if result["profile"]["saved"]:
+            print("已保存", json.dumps(result["profile"]["saved"], ensure_ascii=False))
+        if result["prompt"]:
+            print(result["prompt"])
+        if result["step"] == "time":
+            print("可选", " / ".join(result["time_choices"]))
+        pref = result.get("preference") or {}
+        print("定时状态", result["schedule_status"], pref.get("time", ""), result["timezone"])
+        if result["next_run"]:
+            print("下次运行", result["next_run"])
+        if result["last_delivery"]:
+            print("最近一次记录送达", result["last_delivery"]["at"])
+    elif "message" in result:
+        print(result["message"] or result["reason"])
+        if result.get("ticket"):
+            print("送达后确认  ack " + result["ticket"])
+    elif "events" in result:
         for item in result["events"]:
             print(f"[{item['event']}] {item['title']}  ·  {item['state']}  ·  {item['deadline']}")
             if item.get("device_check") is False:
@@ -190,7 +249,7 @@ def main():
     for s in (sys.stdout, sys.stderr):
         if hasattr(s, "reconfigure"):
             s.reconfigure(encoding="utf-8")
-    args = parser().parse_args()
+    args = parser().parse_args(sys.argv[1:] or ["welcome"])
     try:
         if args.cmd == "demo":
             from walkthrough import run_demo

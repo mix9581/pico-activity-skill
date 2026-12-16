@@ -34,6 +34,8 @@ def connect(directory):
     db.executescript("""
         CREATE TABLE IF NOT EXISTS feed(id INTEGER PRIMARY KEY,revision INTEGER,body TEXT);
         CREATE TABLE IF NOT EXISTS profile(id INTEGER PRIMARY KEY,body TEXT);
+        CREATE TABLE IF NOT EXISTS onboarding(id INTEGER PRIMARY KEY,body TEXT);
+        CREATE TABLE IF NOT EXISTS feedback(code TEXT PRIMARY KEY,body TEXT,state TEXT,created TEXT);
         CREATE TABLE IF NOT EXISTS work(event TEXT,code TEXT,body TEXT,PRIMARY KEY(event,code));
         CREATE TABLE IF NOT EXISTS sent(token TEXT PRIMARY KEY);
         CREATE TABLE IF NOT EXISTS pending(ticket TEXT PRIMARY KEY,tokens TEXT);
@@ -225,8 +227,14 @@ def erase(db, which, code=None):
     with db:
         if which == "profile":
             db.execute("DELETE FROM profile")
+            row = db.execute("SELECT body FROM onboarding WHERE id=1").fetchone()
+            if row:
+                cfg = json.loads(row[0])
+                cfg.pop("profile_step", None)
+                db.execute("UPDATE onboarding SET body=? WHERE id=1", (dumps(cfg),))
+            db.execute("DELETE FROM feedback WHERE state='draft'")
         elif which == "all":
-            for t in ("profile", "work", "pending", "sent", "feed"):
+            for t in ("profile", "work", "pending", "sent", "feed", "onboarding", "feedback"):
                 db.execute(f"DELETE FROM {t}")
         else:
             require(code and db.execute("DELETE FROM work WHERE event=? AND code=?", (which, code)).rowcount,

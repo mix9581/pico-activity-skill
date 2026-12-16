@@ -1,0 +1,41 @@
+name: PICO 活动助手反馈
+description: 反馈入口、规则、同步、提醒或表单问题。请勿上传个人资料和原始日志。
+body:
+  - type: markdown
+    attributes:
+      value: |
+        GitHub 登录身份和正文将公开。请先搜索已有问题，同类故障可以在原帖匿名化补充。
+        不要提供 UID、昵称、截图、联系方式、作品链接、订单、密钥、设备序列号、群消息或本机路径。
+        这是社区项目，退款、账号或设备售后请联系 PICO 官方。
+  - type: dropdown
+    id: kind
+    attributes:
+      label: 问题类型
+      options:
+        - 入口失效
+        - 规则变更
+        - 同步异常
+        - 提醒问题
+        - 表单问题
+        - 其他问题
+    validations:
+      required: true
+  - type: input
+    id: event
+    attributes:
+      label: 相关活动代号
+      placeholder: unbox 或 general
+  - type: textarea
+    id: info
+    attributes:
+      label: 现象及已尝试的步骤
+      description: 只描述公开规则和操作现象，可以附客户端名称、技能版本和活动库版本。
+    validations:
+      required: true
+  - type: checkboxes
+    id: public
+    attributes:
+      label: 公开确认
+      options:
+        - label: 我已检查上面的内容，不包含个人资料，并愿意公开发布。
+          required: true

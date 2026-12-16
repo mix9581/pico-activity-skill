@@ -14,8 +14,8 @@ import catalog
 from pico import VERSION
 
 FILES = ["SKILL.md", "agents/openai.yaml", "data/activities.json",
-         "references/commands.md", "references/forms.md", "references/profile.md", "references/reminders.md",
-         "scripts/assist.py", "scripts/catalog.py", "scripts/forms.py", "scripts/pico.py",
+         "references/commands.md", "references/feedback.md", "references/forms.md", "references/profile.md", "references/reminders.md",
+         "scripts/onboarding.py", "scripts/feedback.py", "scripts/assist.py", "scripts/catalog.py", "scripts/forms.py", "scripts/pico.py",
          "scripts/records.py", "scripts/reminders.py", "scripts/rewards.py", "scripts/walkthrough.py"]
 
 
@@ -30,22 +30,24 @@ def render(d):
              "查询当天状态请运行 Skill 的 list。未公布截止时间的项目要重新核对原页。",
              "", "[安装活动助手](README.md) · [结构化活动库](skills/productivity/pico-activity/data/activities.json)",
              "", "| 活动 | 核验时状态 | 截止或计划节点 | 入口 |", "| --- | --- | --- | --- |"]
-    for e in d["events"]:
+    for e in catalog.all_events(d):
         urls = catalog.links(d, e)
         anchors = " · ".join(f"[{label}]({url})" for label, url in urls.items()
-                             if label in ("原文", "报名/投稿", "论坛话题", "数据回传") and
+                             if label in ("原文", "报名/投稿", "报名官网", "论坛话题", "数据回传") and
                              not (label == "报名/投稿" and url == e["source"]))
         when = "按原渠道核实" if e["state"] == "unverified" else catalog.deadline(e["end"])
         if e["state"] == "closed" and not e["end"]:
             when = "已停止收集"
-        if e["kind"] == "contest":
+        if e.get("cutoff_note") and e["id"] == "xmas-build":
             when += "（保守提醒）"
         lines.append(f"| [{safe(e['title'])}](#{e['id']}) | {catalog.period(e, now)} | {when} | {anchors} |")
     lines += ["", "## 逐项说明", "",
               "奖励以官方核验为准。表单地址可能早于开放时间公布。请核对表名及收集状态后再填。"]
-    for e in d["events"]:
+    for e in catalog.all_events(d):
         lines += ["", f'<a id="{e["id"]}"></a>', "", "### " + safe(e["title"]), "",
                   f"核验于 {e['checked']}，{catalog.period(e, now)}。"]
+        if e.get("region") == "international":
+            lines[-1] += " 海外渠道，请先核对居住地、账号区域和领奖资格。"
         if e.get("device"):
             lines[-1] += " 机型要求为 " + safe(e["device"]) + "。"
         if e.get("start"):
@@ -109,7 +111,7 @@ def check(d):
             if target.startswith(("https://", "#")):
                 continue
             assert (p.parent / target.split("#")[0]).resolve().is_file(), (p, target)
-    print(f"OK {len(d['events'])} activities, {len(d['forms'])} forms, {len(FILES)} files, revision {d['revision']}")
+    print(f"OK {len(catalog.all_events(d))} activities, {len(d['forms'])} forms, {len(FILES)} files, revision {d['revision']}")
 
 
 def build():

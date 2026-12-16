@@ -17,7 +17,9 @@ FILE = "skills/productivity/pico-activity/data/activities.json"
 RAW = f"https://raw.githubusercontent.com/{REPO}/main/{FILE}"
 API = f"https://api.github.com/repos/{REPO}/contents/{FILE}?ref=main"
 HOSTS = {"bbs.picoxr.com", "bytedance.larkoffice.com", "developer-cn.picoxr.com",
-         "www.picoxr.com", "mall.picoxr.com"}
+         "www.picoxr.com", "mall.picoxr.com", "spaceprogram-cn.picoxr.com",
+         "pico-space-program.devpost.com", "store-global.picoxr.com", "developer.picoxr.com",
+         "community.picoxr.com", "booking.picoxr.com"}
 FIELDS = {"uid", "pico_name", "forum_name", "creator", "work_id", "title", "post"}
 KINDS = {"general", "checkin", "heart", "unbox", "community", "vibe_play",
          "vibe_creator", "contest", "christmas", "beta", "benefit", "archive"}
@@ -60,6 +62,11 @@ def trusted(url):
             "活动入口域名不在官方白名单内")
 
 
+def all_events(d):
+    """v1.0 clients continue to read the original domain set and ignore extensions."""
+    return d["events"] + d.get("regional_events", [])
+
+
 def validate(d):
     require(d["schema"] == 1 and d["timezone"] == "Asia/Shanghai")
     checked = day(d["checked"])
@@ -85,7 +92,9 @@ def validate(d):
         require(all(map(clean, [*f["manual"], *f["fields"].values(), *f["channelLabels"].values()])))
     ids = set()
     require(isinstance(d["events"], list) and d["events"])
-    for e in d["events"]:
+    require(isinstance(d.get("regional_events", []), list))
+    for e in all_events(d):
+        require(e.get("region", "CN") in ("CN", "international"))
         name = e["id"]
         require(re.fullmatch("[a-z0-9-]{1,50}", name) and name not in ids, "活动 ID 重复或非法")
         ids.add(name)
@@ -104,7 +113,7 @@ def validate(d):
         trusted(e["source"])
         if e.get("topic"):
             trusted(e["topic"])
-        for label, url in e.get("links", {}).items():
+        for label, url in [*e.get("links", {}).items(), *e.get("entry_links", {}).items()]:
             require(clean(label))
             trusted(url)
         if "form" in e:
@@ -206,7 +215,7 @@ def deadline(end):
 
 
 def links(d, e):
-    out = {"原文": e["source"], **e.get("links", {})}
+    out = {"原文": e["source"], **e.get("links", {}), **e.get("entry_links", {})}
     if e.get("topic"):
         out["论坛话题"] = e["topic"]
     if e.get("form"):
@@ -219,6 +228,8 @@ def links(d, e):
 def details(d, e, now):
     lines = [f"{e['title']} [{e['id']}]  {period(e, now)}  ·  {deadline(e['end'])}",
              "适用 " + (e["device"] or "以原帖资格为准") + "  ·  核验 " + e["checked"]]
+    if e.get("region") == "international":
+        lines.append("海外渠道，先核对居住地、账号区域和领奖资格。")
     if e["start"]:
         lines.append("开始 " + e["start"].replace("T", " "))
     if e.get("cutoff_note"):

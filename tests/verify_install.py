@@ -8,7 +8,8 @@ import test_workflow as workflow
 
 def verify(path, live):
     workflow.CLI = path.resolve(strict=True) / "scripts/pico.py"
-    for name in ["SKILL.md", "references/forms.md", "scripts/pico.py", "scripts/assist.py", "data/activities.json"]:
+    for name in ["SKILL.md", "references/forms.md", "scripts/pico.py", "scripts/assist.py", "data/activities.json",
+                 "scripts/onboarding.py", "scripts/feedback.py", "references/feedback.md"]:
         if not (path / name).is_file():
             raise SystemExit("Incomplete installation: " + name)
 

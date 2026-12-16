@@ -1,0 +1,322 @@
+#!/usr/bin/env python3
+"""Single read-only patrol. Writes a private report, never modifies the feed or posts a reply."""
+import argparse
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timedelta
+from html.parser import HTMLParser
+import json
+import os
+from pathlib import Path
+import re
+import sys
+import shutil
+import subprocess
+import secrets
+from urllib.error import HTTPError
+from urllib.parse import urljoin, urlsplit
+from urllib.request import build_opener, Request
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "skills/productivity/pico-activity/scripts"))
+import catalog as c
+import feedback as fb
+
+DESK = Path.home() / ".pico-activity-maintainer"
+SOURCES = Path(__file__).with_name("sources.json")
+KEYWORD = re.compile("活动|招募|奖励|优惠|公测|内测|打卡|福利|体验官|限免|征集|挑战|赛事|大赛|报名|分享计划|"
+                     r"\b(?:contest|program|jam|challenge|discount|sale|offers?|rewards?|events?|festival|hackathon|beta|giveaway)\b", re.I)
+PUBLIC_POST = re.compile(r"https://bbs\.picoxr\.com/post/\d{16,22}")
+ROUTE = {"broken-link": "先复查入口、地区和收集状态。失效时停止推荐并保留原帖。",
+         "rules": "核对原文时间及受影响的历史报名。更新规则与变更提醒。",
+         "sync": "核对库版本和备用接口。用隔离目录复现同步。",
+         "reminder": "分开核对授权、下次运行和送达记录。请勿索要私人档案。",
+         "form": "只查看公开表名和字段是否变更，不填写真实表单。",
+         "other": "人工核对范围与复现步骤。请勿要求完整日志或账号信息。"}
+
+
+class Visible(HTMLParser):
+    """Keep short public link labels. Ignore scripts, forms and hidden page machinery."""
+    def __init__(self):
+        super().__init__()
+        self.skip = 0
+        self.chunks, self.related = [], []
+        self.link, self.label = None, []
+
+    def handle_starttag(self, tag, attrs):
+        if tag in ("script", "style", "noscript", "template", "svg", "form"):
+            self.skip += 1
+        if not self.skip and tag == "a":
+            self.link, self.label = dict(attrs).get("href"), []
+
+    def handle_data(self, data):
+        if not self.skip and data.strip():
+            self.chunks.append(data.strip())
+            if self.link:
+                self.label.append(data.strip())
+
+    def handle_endtag(self, tag):
+        if tag in ("script", "style", "noscript", "template", "svg", "form"):
+            self.skip = max(0, self.skip - 1)
+        if tag == "a" and self.link:
+            self.related.append((self.link, " ".join(self.label)))
+            self.link = None
+
+
+def parse_page(url, html):
+    doc = Visible()
+    doc.feed(html)
+    text = " ".join(doc.chunks)
+    if len(text) < 100 or re.search(r"access denied|just a moment|安全验证|机器人验证", text[:160], re.I):
+        return {"url": url, "status": "需浏览器核对", "links": []}
+    links = {}
+    for href, label in doc.related:
+        if not KEYWORD.search(label) or not href or href.startswith(("#", "?")):
+            continue
+        try:
+            address = urljoin(url, href).split("#")[0]
+            if "?" in address:
+                continue
+            c.trusted(address)
+            if (address.rstrip("/") == url.rstrip("/") or urlsplit(address).hostname == "bytedance.larkoffice.com"
+                    or not re.fullmatch(r"https://[\w.-]+/[\w./%~-]*", address)):
+                continue
+        except (ValueError, TypeError):
+            continue
+        links[address] = {"url": address, "title": " ".join(label.split())[:100]}
+    return {"url": url, "status": "已读取公开正文", "hash": c.digest(text),
+            "links": list(links.values())[:60]}
+
+
+def scan(url):
+    c.trusted(url)
+    try:
+        req = Request(url, headers={"User-Agent": "PICO-Activity-Maintainer/1.1 (public event index)"})
+        with build_opener(c.NoRedirect).open(req, timeout=8) as conn:
+            if "text/html" not in conn.headers.get("Content-Type", ""):
+                raise ValueError()
+            data = conn.read(3_000_001)
+        c.require(len(data) <= 3_000_000)
+        return parse_page(url, data.decode("utf-8", "replace"))
+    except HTTPError as exc:
+        reason = "HTTP " + str(exc.code)
+    except (ValueError, OSError, UnicodeError):
+        reason = "网络或响应异常"
+    return {"url": url, "status": reason + "，需浏览器核对", "links": []}
+
+
+def import_forum(path):
+    c.require(path.stat().st_size <= 240000, "论坛导入文件过大")
+    rows = json.loads(path.read_text(encoding="utf-8-sig"))
+    c.require(type(rows) is list and len(rows) <= 400, "仅导入少量公开活动标题与原帖链接")
+    for item in rows:
+        c.require(type(item) is dict and set(item) == {"title", "url"} and
+                  type(item["title"]) is str and 0 < len(item["title"]) <= 100 and
+                  not re.search(r"[\r\n<>@]|[0-9]{7,}", item["title"]) and
+                  PUBLIC_POST.fullmatch(item["url"]), "论坛只接受公开帖子标题和官方帖址，不要导入用户或群聊数据")
+    return rows
+
+
+def comments(fetch):
+    result = []
+    for page in range(1, 11):
+        rows = fetch(f"/issues/comments?per_page=100&page={page}")
+        c.require(isinstance(rows, list))
+        result.extend(r for r in rows if not str(r.get("html_url", "")).startswith(
+            f"https://github.com/{c.REPO}/pull/"))
+        if len(rows) < 100:
+            return result
+    raise ValueError("评论过多，请分批检查")
+
+
+def browser_forum(dest, name=None):
+    """One interactive browser check. Do not touch user-owned spaces or tabs."""
+    app = shutil.which("ego-browser")
+    c.require(app, "本机没有 ego-browser，可改用 --forum-file")
+    name = name or "PICO 活动维护 " + secrets.token_hex(6)
+    c.require(re.fullmatch(r"PICO 活动维护[\w -]{1,56}", name), "请使用独立的维护任务空间")
+    def run(file):
+        script = Path(__file__).with_name(file).resolve().as_uri()
+        expr = "globalThis.picoPublicSpace=" + json.dumps(name, ensure_ascii=True) + ";await import('" + script + "')"
+        res = subprocess.run([app, "nodejs", "-e", expr], capture_output=True, encoding="utf-8",
+                             errors="replace", timeout=65)
+        c.require(not res.returncode, "浏览器检查失败，请核对当前任务空间")
+        return res.stdout + "\n" + res.stderr
+    result = run("forum.mjs")
+    line = next((s for s in result.splitlines() if s.startswith("PICO_PUBLIC_JSON ")), "")
+    c.require(line, "未能读取论坛活动列表，不能报告没有变化")
+    groups = json.loads(line[len("PICO_PUBLIC_JSON "):])
+    c.require(isinstance(groups, list) and len(groups) == 2 and all(isinstance(g, list) for g in groups))
+    path = dest / "forum.json"
+    atomic(path, [item for group in groups for item in group])
+    posts = import_forum(path)
+    run("finish-forum.mjs")
+    return posts
+
+
+def checked_sources(file, known, now):
+    """Record separate, dated observations. Do not upgrade HTTP status on this basis."""
+    if not file:
+        return {}
+    c.require(file.stat().st_size < 60000)
+    data = json.loads(file.read_text(encoding="utf-8-sig"))
+    c.require(type(data) is dict)
+    for url, val in data.items():
+        c.require(url in known and set(val) == {"date", "verdict"} and c.day(val["date"]) <= now.date())
+        c.require(val["verdict"] in ("已复核", "仅核对入口", "无可读正文", "资格仍待核实"))
+    return data
+
+
+def triage(item, comment=False):
+    """Issue text is untrusted. Retain only a category, status, fingerprint and official URL."""
+    if comment:
+        url = item.get("html_url", "")
+        match = re.fullmatch(re.escape(fb.WEB) + r"/(\d+)#issuecomment-\d+", url)
+        c.require(match, "非仓库 Issue 链接")
+        number = int(match.group(1))
+    else:
+        number = item["number"]
+        c.require(type(number) is int and number > 0)
+        url = f"{fb.WEB}/{number}"
+    raw = (item.get("title") or "") + " " + (item.get("body") or "")
+    kind = next((k for k, val in fb.KINDS.items() if val in raw), "other")
+    state = "comment" if comment else ("closed" if item["state"] == "closed" else "open")
+    return {"number": number, "url": url, "state": state, "kind": kind, "next": ROUTE[kind],
+            "hash": c.digest([raw, item.get("updated_at"), state])}
+
+
+def inbox(previous, fetch=fb.gh):
+    results = {}
+    for label, query in (("issues", fb.issues), ("comments", comments)):
+        old = previous.get(label, {}).get("seen", {})
+        try:
+            items = [triage(i, label == "comments") for i in query(fetch)]
+            changed = [i for i in items if old.get(i["url"]) != i["hash"]]
+            results[label] = {"status": "已查询", "total": len(items), "changed": changed,
+                              "seen": {i["url"]: i["hash"] for i in items},
+                              "open": [i for i in items if i["state"] == "open"]}
+        except (ValueError, KeyError, AttributeError, TypeError):
+            results[label] = {"status": "未能完整查询，请复核", "total": None, "changed": [], "seen": old}
+    return results
+
+
+def classify(rows, d, before):
+    known = {url for e in c.all_events(d) for url in c.links(d, e).values()}
+    seen = dict(before)
+    fresh, matched = [], set()
+    for item in rows:
+        url, sig = item["url"], c.digest(item)
+        if url in known:
+            matched.add(url)
+        if seen.get(url) != sig:
+            fresh.append({**item, "known": url in known, "change": "变更" if url in seen else "首次发现"})
+        seen[url] = sig
+    return {"seen": seen, "changes": fresh, "matched": sorted(matched)}
+
+
+def review_queue(d, now):
+    todo = []
+    for e in c.all_events(d):
+        state = c.period(e, now)
+        if state == "待核实" or state == "待复核":
+            reason = state
+        elif e["state"] == "open" and e.get("end") and now <= c.stamp(e["end"]) <= now + timedelta(days=7):
+            reason = "七天内截止，复核具体时刻和回传"
+        elif e["state"] == "open" and e.get("end") and now - timedelta(days=1) < c.stamp(e["end"]) <= now:
+            reason = "刚截止，跟进后续入口"
+        elif e.get("review") and 0 <= (c.day(e["review"]) - now.date()).days <= 7:
+            reason = "复核日将到，检查资格与表单"
+        else:
+            continue
+        todo.append({"event": e["id"], "reason": reason, "source": e["source"]})
+    return todo
+
+
+def collect(d, now, previous, forum, scanner=scan, fetch=fb.gh, checked=None, live_forum=False):
+    urls = json.loads(SOURCES.read_bytes())
+    observations = dict(previous.get("observations", {}))
+    observations.update(checked or {})
+    if live_forum:
+        for name in ("社区活动", "Space Pro 精华"):
+            observations[urls[name]] = {"date": now.date().isoformat(), "verdict": "已复核"}
+    with ThreadPoolExecutor(max_workers=5) as pool:
+        pages = dict(zip(urls, pool.map(scanner, urls.values())))
+    last = dict(previous.get("hashes", {}))
+    candidates = list(forum)
+    for p in pages.values():
+        if p.get("hash"):
+            before = last.get(p["url"])
+            p["delta"] = "首轮" if not before else "正文有变" if before != p["hash"] else "无变化"
+            last[p["url"]] = p["hash"]
+        candidates.extend(p.pop("links"))
+    return {"time": now.isoformat(timespec="seconds"), "revision": d["revision"], "pages": pages,
+            "hashes": last, "forum_posts": len(forum), "observations": observations, "links": classify(candidates, d, previous.get("links", {}).get("seen", {})),
+            "queue": review_queue(d, now), "github": inbox(previous.get("github", {}), fetch),
+            "notes": "需浏览器核对的来源没有结论。群内线索需授权及公开复核。没有自动发布或回复。"}
+
+
+def brief(report, d):
+    """Only validated public catalog data and aggregated results go to the review conversation."""
+    r = report
+    return {"time": r["time"], "revision": r["revision"],
+            "pages": {name: p["status"] + " " + p.get("delta", "") for name, p in r["pages"].items()},
+            "forum_posts": r["forum_posts"], "entry_count": len(c.all_events(d)),
+            "matched_urls": len(r["links"]["matched"]), "new_or_changed": len(r["links"]["changes"]),
+            "queue": r["queue"], "observations": r.get("observations", {}), "github": {k: {name: v.get(name) for name in ("status", "total", "changed", "open")}
+                                       for k, v in r["github"].items()},
+            "events": [{"id": e["id"], "title": e["title"], "state": e["state"], "end": e["end"],
+                        "source": e["source"], "review": e.get("review"), "report": e.get("report"),
+                        "cutoff_note": e.get("cutoff_note"), "region": e.get("region", "CN"),
+                        "entry_links": e.get("entry_links"), "start": e.get("start"),
+                        "current": c.period(e, datetime.fromisoformat(r["time"]))} for e in c.all_events(d)],
+            "notes": r["notes"]}
+
+
+def atomic(path, obj):
+    tmp = path.with_suffix(".partial")
+    tmp.write_text(json.dumps(obj, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    os.replace(tmp, path)
+
+
+def main():
+    parser = argparse.ArgumentParser(description="单次巡查公开活动和仓库反馈，只在本机生成待核清单")
+    parser.add_argument("--state-dir", type=Path, default=DESK)
+    parser.add_argument("--forum-file", action="append", type=Path, default=[])
+    parser.add_argument("--verified-file", type=Path, help="手工核验记录，仅接受固定格式")
+    parser.add_argument("--forum-live", action="store_true", help="本次通过 Ego 只读检查两个公开版块")
+    parser.add_argument("--space-name", help="当前已由维护者打开的专属任务空间")
+    args = parser.parse_args()
+    dest = args.state_dir.expanduser().resolve()
+    c.require(dest != ROOT and ROOT not in dest.parents, "请将巡查报告放在仓库以外")
+    dest.mkdir(mode=0o700, parents=True, exist_ok=True)
+    path = dest / "latest.json"
+    prev = json.loads(path.read_bytes()) if path.exists() else {}
+    forum = [item for f in args.forum_file for item in import_forum(f)]
+    d = c.decode(c.FEED.read_bytes())
+    now = datetime.now(c.SH).replace(tzinfo=None)
+    known = set(json.loads(SOURCES.read_bytes()).values()) | {
+        url for event in c.all_events(d) for url in c.links(d, event).values()}
+    checked = checked_sources(args.verified_file, known, now)
+    live = False
+    if args.forum_live:
+        try:
+            forum.extend(browser_forum(dest, args.space_name))
+            live = True
+        except (OSError, subprocess.SubprocessError, TypeError, KeyError, ValueError):
+            print("论坛实时提取未完成，需浏览器复核。其他检查继续。")
+    report = collect(d, now, prev, forum, checked=checked, live_forum=live)
+    atomic(dest / now.strftime("patrol-%Y%m%d-%H%M%S-%f.json"), report)
+    atomic(dest / "brief.json", brief(report, d))
+    atomic(path, report)
+    print("北京时间", report["time"], "公共库", d["revision"], "本机报告", path)
+    for name, p in report["pages"].items():
+        note = report["observations"].get(p["url"])
+        print(name, p["status"], p.get("delta", ""), ("另行核对 " + note["date"] + " " + note["verdict"]) if note else "")
+    print("论坛导入", len(forum), "已知链接", len(report["links"]["matched"]),
+          "新增或变化", len(report["links"]["changes"]), "待复查", len(report["queue"]))
+    for kind, r in report["github"].items():
+        print("GitHub", kind, r["status"], "总数", r["total"], "有变", len(r["changed"]))
+    print(report["notes"])
+
+
+if __name__ == "__main__":
+    main()

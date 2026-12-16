@@ -6,4 +6,4 @@
 
 ## Model-invoked
 
-- [pico-activity](pico-activity/SKILL.md) 查询 PICO 活动和投稿要求，保存个人进度，提醒回传和领奖。
+- [pico-activity](pico-activity/SKILL.md) 引导建档与提醒设置，查询 PICO 活动，跟踪投稿、回传和领奖，协助提交反馈。

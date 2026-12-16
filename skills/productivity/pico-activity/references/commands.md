@@ -4,8 +4,12 @@
 
 | 命令 | 用途 |
 | --- | --- |
+| `--json welcome`、`--json setup` | 引导进度与脱敏资料、按用户选择写入。具体 JSON 见[提醒与交付](reminders.md) |
+| `--json handoff`、`--json bind` | 与授权宿主交接、登记实际回读的任务信息 |
+| `--json notify --trial`、`--json notify --request 版本` | 用户要求的单次试收、检查当前版本的定时投递。实际发出才 ack |
+| `--json feedback prepare`、`feedback discard 草稿号` | 查重并预览、放弃反馈。详见[反馈处理](feedback.md) |
 | `--json sync` | 拉取最新活动并显示 revision、核验日、来源和 warning。synced 为 false 时只使用了本地数据 |
-| `list`、`list --all`、`show unbox` | 清单、含归档的清单、单活动详情 |
+| `list`、`list --international`、`list --all`、`show unbox` | 国内、含海外、含归档的清单、单活动详情 |
 | `profile`、`save` | 查看脱敏档案和缺项、合并标准输入的 JSON 对象 |
 | `put unbox a1` | 合并标准输入中的记录，活动内的代号 a1 自行设定，不放真实姓名或手机号 |
 | `preview unbox a1`、`preview unbox a1 --report` | 生成投稿或截图回传草稿。经本人授权才加 `--reveal` |

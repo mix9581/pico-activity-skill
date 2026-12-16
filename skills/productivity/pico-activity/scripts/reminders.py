@@ -1,8 +1,12 @@
 """Idempotent notification planner with acknowledgement after delivery."""
 import json
+import secrets
+
 from datetime import timedelta
 
-from catalog import day, deadline, details, digest, dumps, lastday, links, period, require, stamp
+import onboarding
+
+from catalog import all_events, day, deadline, details, digest, dumps, lastday, links, period, require, stamp
 from records import ACTIVE, due, works, profile
 from rewards import estimate
 
@@ -62,11 +66,13 @@ def plan(d, p, records, now, seen):
                         "reasons": list(dict.fromkeys(label for _, label in fresh)),
                         "lines": body, **(extra or {})})
 
-    for e in d["events"]:
+    for e in all_events(d):
         eid, status = e["id"], period(e, now)
         recs = {k: w for (event, k), w in records.items() if event == eid}
         current = {k: w for k, w in recs.items() if w["stage"] != "skipped"}
         if recs and not current:
+            continue
+        if e.get("region") == "international" and not current:
             continue
         if status == "待核实":
             continue
@@ -92,7 +98,7 @@ def plan(d, p, records, now, seen):
                         enrollment.append((f"end:{eid}:{e['end']}:{reason}", reason))
             if status == "进行中" and e["kind"] == "checkin":
                 state = checkin(e, next(iter(current.values()), {}), now)
-                text.insert(1, state["text"])
+                text.insert(1, ("" if current else "如果此前还没有打卡，") + state["text"])
                 if not state["possible"]:
                     enrollment = [(f"miss:{eid}:{e['end']}", "核对打卡天数")]
                 elif not state["remaining"]:
@@ -178,8 +184,12 @@ def plan(d, p, records, now, seen):
                     lines.append(e["source"])
             collect(e, key, todo, lines)
     urgent = ("今天", "明天", "最晚", "冲突", "已到截图")
-    notices.sort(key=lambda x: 0 if any(k in " ".join(x["reasons"]) for k in urgent)
-                 else 1 if x["key"] is not None or "七天" in " ".join(x["reasons"]) else 2)
+    ends = {e["id"]: e.get("end") or "9999" for e in all_events(d)}
+    def priority(n):
+        words = " ".join(n["reasons"])
+        level = 0 if any(k in words for k in urgent) else 1 if n["key"] is not None or "七天" in words else 2
+        return (level, 0 if "最晚今天" in words or "今天截止" in words else 1, ends[n["event"]])
+    notices.sort(key=priority)
     return notices, list(dict.fromkeys(tokens))
 
 
@@ -198,7 +208,7 @@ def daily(db, d, now, mark=False):
     return {"notices": notices, "ticket": ticket if not mark else None, "marked": bool(mark and tokens)}
 
 
-def ack(db, ticket):
+def ack(db, ticket, now=None):
     with db:
         db.execute("BEGIN IMMEDIATE")
         row = db.execute("SELECT tokens FROM pending WHERE ticket=?", (ticket,)).fetchone()
@@ -206,4 +216,83 @@ def ack(db, ticket):
         tokens = json.loads(row[0])
         db.executemany("INSERT OR IGNORE INTO sent VALUES (?)", ((t,) for t in tokens))
         db.execute("DELETE FROM pending WHERE ticket=?", (ticket,))
+        cfg = onboarding.state(db)
+        if now is not None and cfg.get("pending", {}).get("ticket") == ticket:
+            p = cfg.pop("pending")
+            cfg["delivery"] = {"at": now.isoformat(timespec="minutes"), "kind": p["kind"],
+                               "channel": p["channel"], "count": p["count"]}
+            onboarding.write(db, cfg)
     return {"acknowledged": len(tokens)}
+
+
+def notification(db, d, now, trial=False, warning="", request=None):
+    """Compose for the chosen private host. A caller acknowledges only after delivery."""
+    with db:
+        db.execute("BEGIN IMMEDIATE")
+        cfg = onboarding.state(db)
+        choice = cfg.get("want") or {}
+        if request is not None and (trial or request != onboarding.request_id(cfg)):
+            return {"message": "", "reason": "旧任务或试收参数不符，需重新核验", "ticket": None}
+        if not trial:
+            if choice.get("mode") != "on":
+                return {"message": "", "reason": "未授权或已暂停", "ticket": None}
+            if now.strftime("%H:%M") < choice["time"]:
+                return {"message": "", "reason": "还没到用户选择的时间", "ticket": None}
+        seen = {x[0] for x in db.execute("SELECT token FROM sent")}
+        records = works(db)
+        notices, tokens = plan(d, profile(db), records, now, seen)
+        index = {e["id"]: e for e in all_events(d)}
+        rows = []
+        for n in notices:
+            e = index[n["event"]]
+            if n["key"] is not None:
+                rows.append("【" + "、".join(n["reasons"]) + "】" + "\n".join(n["lines"]))
+                continue
+            dest = links(d, e)
+            url = dest.get("报名/投稿") or dest.get("报名官网") or dest.get("论坛话题") or e["source"]
+            text = f"• [{e['title']}]({url}) · {'、'.join(n['reasons'])} · {deadline(e['end'])}"
+            if e["kind"] == "checkin":
+                text += "。" + n["lines"][1] + "。" + e["reward"]
+            elif e.get("cutoff_note"):
+                text += "。" + e["cutoff_note"]
+            if url != e["source"]:
+                text += f" [原帖或公告]({e['source']})"
+            if "新活动" in n["reasons"] or "即将开始" in n["reasons"] or "规则更新" in n["reasons"]:
+                if e.get("report", {}).get("until"):
+                    text += " 回传须在 " + deadline(e["report"]["until"]) + "完成。"
+                if e["kind"] != "checkin":
+                    text += " " + e["reward"]
+            rows.append(text)
+        today = now.date().isoformat()
+        kind = "trial" if trial else "daily"
+        if choice.get("digest") and not trial:
+            token = "digest:" + today
+            if token not in seen:
+                amounts = [estimate(d, index[i], k, w, records)["text"]
+                           for (i, k), w in records.items() if i in index and w["stage"] not in ("draft", "skipped", "paid")]
+                tokens.append(token)
+                rows.append("今日奖励追踪\n" + ("\n".join(amounts) or "暂无待结算的作品。"))
+        if warning and "sync:" + today not in seen:
+            rows.append(warning)
+            tokens.append("sync:" + today)
+        if trial and not rows:
+            rows.append("当前没有新增活动，本条用于验证接收渠道。")
+            tokens.append("test:" + secrets.token_hex(10))
+        if not rows:
+            return {"message": "", "reason": "没有新增提醒", "ticket": None}
+        ticket = digest([kind, tokens, cfg.get("revision")])
+        target = choice.get("channel", "chat")
+        old = cfg.get("pending")
+        if old and old["ticket"] != ticket:
+            db.execute("DELETE FROM pending WHERE ticket=?", (old["ticket"],))
+        db.execute("INSERT OR REPLACE INTO pending VALUES (?,?)", (ticket, dumps(tokens)))
+        db.execute("DELETE FROM pending WHERE rowid NOT IN (SELECT rowid FROM pending ORDER BY rowid DESC LIMIT 30)")
+        cfg["pending"] = {"ticket": ticket, "kind": kind, "channel": target, "count": len(notices)}
+        onboarding.write(db, cfg)
+    label = "试收" if trial else "每日"
+    intro = f"PICO 活动{label}提醒 · {today} 北京时间 · 核验 {d['checked']}"
+    link = "[查看原帖、投稿入口、回传与预计奖励](https://github.com/mix9581/pico-activity-skill/blob/main/ACTIVITIES.md)"
+    if any(index[n["event"]].get("form") for n in notices):
+        rows.append("已经发布作品的话，发来链接和发布时间，我可以帮你核对并预填，提交前会再请你确认。")
+    return {"channel": target, "message": "\n\n".join([intro] + rows + [link]),
+            "notices": notices, "ticket": ticket, "delivery": "待宿主实际投递"}

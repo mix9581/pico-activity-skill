@@ -1,6 +1,6 @@
 interface:
   display_name: "PICO 活动助手"
-  short_description: "查询 PICO 活动，记住个人资料，提醒投稿、数据回传和预计奖励"
-  default_prompt: "用 $pico-activity 查询我能参加的活动、截止日期和待回传数据。"
+  short_description: "首次引导建档，设置活动提醒，跟踪投稿回传和奖励，协助反馈"
+  default_prompt: "启动 $pico-activity，先查本机引导进度，首次使用请询问建档和每日提醒偏好，告诉我最近能参加的活动。"
 policy:
   allow_implicit_invocation: true

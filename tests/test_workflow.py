@@ -37,6 +37,22 @@ class Installed(unittest.TestCase):
             return proc.stderr
         return json.loads(proc.stdout)
 
+    def test_install_welcome_preferences_and_delivery(self):
+        self.assertEqual(self.cli("welcome")["step"], "profile")
+        one = self.cli("setup", {"action": "profile", "values": {"device": "PICO Space Pro"}, "consent": True})
+        self.assertEqual(one["step"], "time")
+        result = self.cli("setup", {"action": "choose", "consent": True, "time": "20:00", "channel": "chat"})
+        self.assertIsNone(result["next_run"])
+        self.assertEqual(self.cli("handoff")["job_key"], result["job_key"])
+        self.assertFalse(self.cli("notify")["message"])
+        out = self.cli("notify --trial")
+        self.assertTrue(out["message"])
+        self.assertIsNone(self.cli("welcome")["last_delivery"])
+        self.cli("ack " + out["ticket"])
+        self.assertEqual(self.cli("welcome")["last_delivery"]["kind"], "trial")
+        self.assertFalse(self.cli("daily")["notices"])
+        self.assertEqual(self.cli("profile")["saved"], {"device": "PICO Space Pro"})
+
     def test_complete_flow_restarts_each_step(self):
         self.assertGreaterEqual(len(self.cli("list")["events"]), 9)
         self.assertGreaterEqual(len(self.cli("list --all")["events"]), 15)

@@ -1,6 +1,6 @@
 # PICO 活动清单
 
-按 2026-12-17 北京时间整理，版本 2026121701。这是带日期的静态清单。查询当天状态请运行 Skill 的 list。未公布截止时间的项目要重新核对原页。
+按 2026-12-17 北京时间整理，版本 2026121704。这是带日期的静态清单。查询当天状态请运行 Skill 的 list。未公布截止时间的项目要重新核对原页。
 
 [安装活动助手](README.md) · [结构化活动库](skills/productivity/pico-activity/data/activities.json)
 
@@ -21,6 +21,15 @@
 | [梦境世界 · 凛冬挑战赛](#dream-show) | 已截止 | 2026-12-10 当天结束 | [原文](https://bbs.picoxr.com/post/7713832797945036851) |
 | [梦境世界 · 全国竞技大赛](#dream-arena) | 已截止 | 2026-12-10 当天结束 | [原文](https://bbs.picoxr.com/post/7713832797945053235) |
 | [梦境世界 · 双 12 活动盛典](#dream-double) | 已截止 | 2026-12-13 当天结束 | [原文](https://bbs.picoxr.com/post/7713739497896624128) |
+| [PICO Space Program 2026 · 中国区开发者大赛](#space-cn) | 进行中 | 2026-12-19 09:00 前 | [原文](https://developer-cn.picoxr.com/blog/pico-space-program-CN-is-now-live/) · [报名官网](https://spaceprogram-cn.picoxr.com/) |
+| [PICO 开发者大赛 · 三城真机调试预约](#space-lab) | 进行中 | 2026-12-18 当天结束 | [原文](https://developer-cn.picoxr.com/blog/pico-space-program-CN-is-now-live/) · [报名官网](https://spaceprogram-cn.picoxr.com/) |
+| [PICO 三大兴趣达人交流群招募](#clubs) | 待核实 | 按原渠道核实 | [原文](https://bbs.picoxr.com/post/7680055722790993966) |
+| [PICO NPC 体验店招募](#npc-2026) | 已截止 | 2026-11-23 当天结束 | [原文](https://bbs.picoxr.com/post/7698415475843874870) |
+| [11 月社区优质投稿获奖公告](#quality-nov) | 已截止 | 已停止收集 | [原文](https://bbs.picoxr.com/post/7712888360012824576) |
+| [Space Pro 门店一对一体验预约](#space-visit) | 进行中 | 未公布截止时间 | [原文](https://www.picoxr.com/cn/) · [报名官网](https://booking.picoxr.com/) |
+| [国际赛 · Build with AI PICO Space Program](#space-intl) | 进行中 | 2027-02-02 04:00 前 | [原文](https://pico-space-program.devpost.com/rules) · [报名官网](https://pico-space-program.devpost.com/) |
+| [海外商店 · I Am Cat Bundle 优惠](#cat-global) | 待核实 | 按原渠道核实 | [原文](https://store-global.picoxr.com/en/detail/2/7711603081204776965) |
+| [海外商店 · Fish Quest VR 抢先体验与开发者反馈](#fish-global) | 进行中 | 未公布截止时间 | [原文](https://store-global.picoxr.com/global/detail/1/7704719584938508293) |
 
 ## 逐项说明
 
@@ -104,6 +113,7 @@
 1. 用 Space Pro 制作有明确主题、叙事或观点的新视频。无实机且无 OS 6 界面的纯录屏应加官方水印。
 2. 论坛发带封面图的帖子，至少一个社媒同步发布再交链接。表单注明提交默认同意官方转载。开箱活动和创作者分享计划的稿件不计入。
 3. 每月 1 至 7 日按官方当月问卷回传上月投稿的播放量截图，次月第 2 周统计后发到抖音钱包。12 月试行，之后核对更新。
+4. 旧版 E 卡奖励规则于 11 月底结束。12 月起按全新视频活动办理，原渠道单纯获得推荐或加精不代表满足现金奖励条件。
 
 合格低播放稿每条 10 元，每人每月最多 2 次。500 播放起按平台分别计奖，进阶和爆款替代参与奖，单平台每条最高 5,000 元。
 
@@ -111,7 +121,7 @@
 
 表单核对项包括 您的PICO UID、您的论坛昵称、帖子链接、帖子标题、封面图已添加、确认接受投稿页的默认转载条款。
 
-[原文](https://bbs.picoxr.com/post/7713739497896607744) · [官方水印](https://bytedance.larkoffice.com/drive/folder/B8T3fxddilIuW7drxp7cyBjynif?from=from_copylink) · [报名/投稿](https://bytedance.larkoffice.com/share/base/form/shrcnPeuzgkpiicFKI0OuBHbTx1)
+[原文](https://bbs.picoxr.com/post/7713739497896607744) · [官方水印](https://bytedance.larkoffice.com/drive/folder/B8T3fxddilIuW7drxp7cyBjynif?from=from_copylink) · [旧奖励调整公告](https://bbs.picoxr.com/post/7703550663888125979) · [报名/投稿](https://bytedance.larkoffice.com/share/base/form/shrcnPeuzgkpiicFKI0OuBHbTx1)
 
 <a id="vibe-play"></a>
 
@@ -303,6 +313,138 @@
 仅存档，活动已结束。
 
 [原文](https://bbs.picoxr.com/post/7713739497896624128)
+
+<a id="space-cn"></a>
+
+### PICO Space Program 2026 · 中国区开发者大赛
+
+核验于 2026-12-17，进行中。
+
+开始时间为 2026-10-29 00:00。
+
+1. 中国区开发者可从官方公告前往赛事主页的「立即报名参赛」。11 月 25 日起开放作品提交，报名和交作品都在 12 月 19 日上午 9 时关闭。
+2. 按作品主技术栈选择 Spatial、Unity 空间应用或沉浸内容赛道，同一内容不跨赛道重复领奖。没有设备可以用模拟器。
+3. 提交可运行安装包、操作说明、GitHub 仓库与对应 Commit ID、版本说明及作品介绍。按要求说明 AI 使用情况和历史迭代，私有仓库按官方指引授权，切勿公开密钥。
+4. 需图标、横版和方版海报、至少一张详情图。宣传视频选填。截止前可更新，最后一次有效提交进入评审。12 月 24 日查入围，12 月 26 日北京决赛，线下差旅自理。
+5. 上传完成后核对参赛页面的提交结果，保留回执，再确认安装包和源码提交版本对应。
+
+官网展示总奖金池与硬件福利合计 462,400 元以上，按评审授奖。获奖作品须按官方要求注册并发布到 Vibe Lab。
+
+[原文](https://developer-cn.picoxr.com/blog/pico-space-program-CN-is-now-live/) · [报名官网](https://spaceprogram-cn.picoxr.com/) · [规则与评选标准](https://spaceprogram-cn.picoxr.com/docs/pico-space-program-rules.pdf)
+
+<a id="space-lab"></a>
+
+### PICO 开发者大赛 · 三城真机调试预约
+
+核验于 2026-12-17，进行中。
+
+开始时间为 2026-12-04 00:00。
+
+最后一个开放日期是 12 月 18 日，具体以当天预约时段为准。
+
+1. 从中国区比赛主页「线下调试」及常见问题查看预约入口。北京、上海、广州三地字节办公室，12 月 4 日至 18 日仅周五至周日开放。
+2. 每天 3 个时段，每时段 2 小时、最多 3 组。名额有限，确认预约成功后再出行。
+
+面向参赛者的线下设备调试机会，不是现金或赠机。
+
+[原文](https://developer-cn.picoxr.com/blog/pico-space-program-CN-is-now-live/) · [报名官网](https://spaceprogram-cn.picoxr.com/)
+
+<a id="clubs"></a>
+
+### PICO 三大兴趣达人交流群招募
+
+核验于 2026-12-17，待核实。
+
+开始时间为 2026-09-10 15:19。
+
+1. VRChat、PC VR 串流模拟、创新观影三个方向。按原帖企微二维码及群公告核对，旧码可能失效。不公开转载群二维码。
+
+官方原帖说明可能开放体验和创作激励。未核实当前名额及奖励计划。
+
+[原文](https://bbs.picoxr.com/post/7680055722790993966)
+
+<a id="npc-2026"></a>
+
+### PICO NPC 体验店招募
+
+核验于 2026-12-17，已截止。
+
+开始时间为 2026-10-30 00:00。
+
+1. 七城体验店阶段性招募，11 月 23 日已截止，仅供查阅。
+
+已过投递期，原帖列基础薪酬及激励。
+
+[原文](https://bbs.picoxr.com/post/7698415475843874870)
+
+<a id="quality-nov"></a>
+
+### 11 月社区优质投稿获奖公告
+
+核验于 2026-12-17，已截止。
+
+开始时间为 2026-12-04 14:13。
+
+1. 点击官方公告自行查询上期获奖情况，公开库不转录获奖者信息。与 12 月新规则分开。
+
+仅供上期投稿人核对。
+
+[原文](https://bbs.picoxr.com/post/7712888360012824576)
+
+<a id="space-visit"></a>
+
+### Space Pro 门店一对一体验预约
+
+核验于 2026-12-17，进行中。
+
+1. 年满 18 周岁，本人在官网选择新品体验预约，查看所在城市、门店和实际余位。预约后可在「我的预约」查询、取消或改期。
+2. 按页面提示由本人确认视力等资料。同行人可到场，专属讲解仅供预约者本人。不要将证件、视力或联系方式交给活动助手。
+3. 请以具体门店可选场次为准。线下体验与开发者大赛的三城真机调试分别预约。
+
+约 30 分钟的专人体验与佩戴适配。官网未承诺奖励。
+
+[原文](https://www.picoxr.com/cn/) · [报名官网](https://booking.picoxr.com/)
+
+<a id="space-intl"></a>
+
+### 国际赛 · Build with AI PICO Space Program
+
+核验于 2026-12-17，进行中。 海外渠道，请先核对居住地、账号区域和领奖资格。
+
+开始时间为 2026-11-18 22:00。
+
+1. 仅面向规则列明的国家和地区，须年满 18 岁并满足当地成年要求。中国大陆居民不在独立参赛及领奖范围内，需按规则第 3 节确认是否能作为非合资格队员参与。
+2. 按 Devpost 规则提交 GitHub 项目、安装包、构建说明及项目介绍，材料需为英语或提供英文翻译。演示视频建议短于 3 分钟，含真机或官方模拟器实录并公开发布至 YouTube。
+3. 原截止时间是美西时间 2027 年 2 月 1 日中午 12 点，已换算为北京时间。
+
+12 月 16 日更新后总奖金 65,000 美元。奖项有新作及移植作品之分，非合资格队员不享有奖金及决赛差旅。
+
+[原文](https://pico-space-program.devpost.com/rules) · [报名官网](https://pico-space-program.devpost.com/)
+
+<a id="cat-global"></a>
+
+### 海外商店 · I Am Cat Bundle 优惠
+
+核验于 2026-12-17，待核实。 海外渠道，请先核对居住地、账号区域和领奖资格。
+
+1. 页面列 2026 年 11 月 27 日至 12 月 25 日，时区显示异常，无法确认本地精确截止。购买前核实区域、退款及叠加限制，不纳入国内到期提醒。
+
+海外页面示例价 28.99 美元，页面标示优惠 39%。所在区域价格以本人商店为准。
+
+[原文](https://store-global.picoxr.com/en/detail/2/7711603081204776965)
+
+<a id="fish-global"></a>
+
+### 海外商店 · Fish Quest VR 抢先体验与开发者反馈
+
+核验于 2026-12-17，进行中。 海外渠道，请先核对居住地、账号区域和领奖资格。
+
+1. 商店列出的设备为 PICO 4 Ultra、PICO 4 Pro、PICO 4 和 PICO Neo3 Link，未列出 PICO Space Pro。请先核实地区、机型及领取条件。
+2. 开发者在商店介绍中征集建议。可由本人经商品页进入该开发者的 Discord 交流，勿向第三方提供 PICO 凭据。
+
+参与抢先体验并提出玩法建议，商店未说明有现金、赠品或限时免费奖励。
+
+[原文](https://store-global.picoxr.com/global/detail/1/7704719584938508293)
 
 ## 逐平台播放奖励
 
