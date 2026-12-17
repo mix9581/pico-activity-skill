@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "revision": 2026121706,
-  "checked": "2026-12-17",
+  "revision": 2026121801,
+  "checked": "2026-12-18",
   "timezone": "Asia/Shanghai",
   "platforms": {
     "douyin": "抖音",
@@ -229,7 +229,7 @@
       "source": "https://bbs.picoxr.com/post/7714636678225051698",
       "start": "2026-12-15T17:00",
       "end": "2026-12-22T00:00",
-      "checked": "2026-12-17",
+      "checked": "2026-12-18",
       "state": "open",
       "device": "PICO Space Pro",
       "topic": "https://bbs.picoxr.com/topic/7719402525085941810?filter=3",
@@ -243,7 +243,8 @@
         "用 Space Pro 在 PICO TV 每个自然日累计观影至少 30 分钟，当天在 PICO 论坛指定话题发一篇原创感受。录屏可选。",
         "累计满 5 个有效日入围，每天只计 1 次。可分段观看，跨日时长不能补算，后台时长为准。",
         "12 月 21 日 23:59 截止，结束后 7 个工作日内关注原帖公示与论坛站内信。"
-      ]
+      ],
+      "cutoff_note": "按 5 个自然日倒推，从零开始最晚是 12 月 17 日。12 月 18 日至 21 日只剩 4 天，须在 12 月 15 日至 17 日至少已有 1 个有效日。请先按后台有效天数判断能否达标。"
     },
     {
       "id": "heart",
@@ -438,7 +439,7 @@
       "source": "https://bbs.picoxr.com/post/7715843220747698191",
       "start": "2026-12-15T11:13",
       "end": "2026-12-24T00:00",
-      "checked": "2026-12-17",
+      "checked": "2026-12-18",
       "state": "open",
       "device": null,
       "form": "xmas",
@@ -463,7 +464,7 @@
       "source": "https://bbs.picoxr.com/post/7715843220747698191",
       "start": "2026-12-15T00:00",
       "end": "2027-01-06T00:00",
-      "checked": "2026-12-17",
+      "checked": "2026-12-18",
       "state": "open",
       "device": null,
       "platforms": [
@@ -604,7 +605,7 @@
       "source": "https://developer-cn.picoxr.com/blog/pico-space-program-CN-is-now-live/",
       "start": "2026-10-29T00:00",
       "end": "2026-12-19T09:00",
-      "checked": "2026-12-17",
+      "checked": "2026-12-18",
       "state": "open",
       "device": null,
       "entry_links": {
@@ -635,7 +636,7 @@
       "source": "https://developer-cn.picoxr.com/blog/pico-space-program-CN-is-now-live/",
       "start": "2026-12-04T00:00",
       "end": "2026-12-19T00:00",
-      "checked": "2026-12-17",
+      "checked": "2026-12-18",
       "state": "open",
       "device": null,
       "entry_links": {
@@ -658,10 +659,10 @@
       "source": "https://bbs.picoxr.com/post/7680055722790993966",
       "start": "2026-09-10T15:19",
       "end": null,
-      "checked": "2026-12-17",
+      "checked": "2026-12-18",
       "state": "unverified",
       "device": null,
-      "reward": "官方原帖说明可能开放体验和创作激励。未核实当前名额及奖励计划。",
+      "reward": "原帖提及体验和 E 卡奖励，其中投稿激励仍标为筹备中。尚未核实群名额及活动开放时间。",
       "steps": [
         "VRChat、PC VR 串流模拟、创新观影三个方向。按原帖企微二维码及群公告核对，旧码可能失效。不公开转载群二维码。"
       ]
@@ -704,7 +705,7 @@
       "start": null,
       "end": null,
       "review": "2026-12-20",
-      "checked": "2026-12-17",
+      "checked": "2026-12-18",
       "state": "open",
       "device": null,
       "entry_links": {
@@ -716,6 +717,33 @@
         "按页面提示由本人确认视力等资料。同行人可到场，专属讲解仅供预约者本人。不要将证件、视力或联系方式交给活动助手。",
         "请以具体门店可选场次为准。线下体验与开发者大赛的三城真机调试分别预约。"
       ]
+    },
+    {
+      "id": "shenzhen-k11",
+      "title": "PICO Space Pro 深圳 K11 快闪体验与集章兑换",
+      "kind": "general",
+      "source": "https://bbs.picoxr.com/post/7717123537186848795",
+      "start": "2026-12-19T00:00",
+      "end": "2027-01-04T00:00",
+      "checked": "2026-12-18",
+      "state": "open",
+      "device": null,
+      "entry_links": {
+        "报名官网": "https://booking.picoxr.com/"
+      },
+      "platforms": [
+        "red",
+        "douyin"
+      ],
+      "min_images": 3,
+      "cutoff_note": "现场体验为 2026 年 12 月 19 日至 2027 年 1 月 3 日。可先查预约，具体场次、余位和当天最晚核销时间以预约页及现场为准。",
+      "reward": "完成集章和现场发图要求可在出口兑换专属包挂和联名眼罩，数量有限，先到先得。",
+      "steps": [
+        "从原帖海报进入 PICO 官方预约页，选「立即预约」「深圳」「PICO快闪 深圳 K11 ECOAST」。预约站要求本人年满 18 周岁。收到预约码后核对日期和场次。",
+        "地点为深圳 K11 ECOAST 海滨文化艺术区南馆 L1 中庭。每场 30 分钟，提前 5 分钟到场签到并核销预约码。迟到超过 10 分钟会把名额让给候补。",
+        "若要兑换周边，到展区入口领集章卡，集齐任意 2 枚印章。在小红书或抖音发布至少 3 张体验图，按原帖要求带上 @PICO-XR，随后到出口兑换。仅预约或体验不能直接领礼品。",
+        "2027 年 1 月 1 日另有「一日店长」现场环节。原帖没有列出单独的线上投稿表。"
+      ]
     }
   ],
   "regional_events": [
@@ -726,7 +754,7 @@
       "source": "https://pico-space-program.devpost.com/rules",
       "start": "2026-11-18T22:00",
       "end": "2027-02-02T04:00",
-      "checked": "2026-12-17",
+      "checked": "2026-12-18",
       "state": "open",
       "device": null,
       "region": "international",
