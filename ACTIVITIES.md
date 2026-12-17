@@ -1,6 +1,6 @@
 # PICO 活动清单
 
-按 2026-12-18 北京时间整理，版本 2026121801。这是带日期的静态清单。查询当天状态请运行 Skill 的 list。未公布截止时间的项目要重新核对原页。
+按 2026-12-18 北京时间整理，版本 2026121802。这是带日期的静态清单。查询当天状态请运行 Skill 的 list。未公布截止时间的项目要重新核对原页。
 
 [安装活动助手](README.md) · [结构化活动库](skills/productivity/pico-activity/data/activities.json)
 
@@ -27,7 +27,8 @@
 | [PICO NPC 体验店招募](#npc-2026) | 已截止 | 2026-11-23 当天结束 | [原文](https://bbs.picoxr.com/post/7698415475843874870) |
 | [11 月社区优质投稿获奖公告](#quality-nov) | 已截止 | 已停止收集 | [原文](https://bbs.picoxr.com/post/7712888360012824576) |
 | [Space Pro 门店一对一体验预约](#space-visit) | 进行中 | 未公布截止时间 | [原文](https://www.picoxr.com/cn/) · [报名官网](https://booking.picoxr.com/) |
-| [PICO Space Pro 深圳 K11 快闪体验与集章兑换](#shenzhen-k11) | 未开始 | 2027-01-03 当天结束 | [原文](https://bbs.picoxr.com/post/7717123537186848795) · [报名官网](https://booking.picoxr.com/) |
+| [PICO Space Pro 深圳 K11 快闪体验与集章兑换](#shenzhen-k11) | 未开始 | 2027-01-03 当天结束 | [原文](https://bbs.picoxr.com/post/7717123537186848795) · [报名官网](https://booking.picoxr.com/booking) |
+| [PICO Space Pro 北京华贸快闪体验](#beijing-huamao) | 进行中 | 2026-12-19 22:00 前 | [原文](https://www.picoxr.com/cn/) · [报名官网](https://booking.picoxr.com/booking) |
 | [国际赛 · Build with AI PICO Space Program](#space-intl) | 进行中 | 2027-02-02 04:00 前 | [原文](https://pico-space-program.devpost.com/rules) · [报名官网](https://pico-space-program.devpost.com/) |
 | [海外商店 · I Am Cat Bundle 优惠](#cat-global) | 待核实 | 按原渠道核实 | [原文](https://store-global.picoxr.com/en/detail/2/7711603081204776965) |
 | [海外商店 · Fish Quest VR 抢先体验与开发者反馈](#fish-global) | 进行中 | 未公布截止时间 | [原文](https://store-global.picoxr.com/global/detail/1/7704719584938508293) |
@@ -409,10 +410,11 @@
 1. 年满 18 周岁，本人在官网选择新品体验预约，查看所在城市、门店和实际余位。预约后可在「我的预约」查询、取消或改期。
 2. 按页面提示由本人确认视力等资料。同行人可到场，专属讲解仅供预约者本人。不要将证件、视力或联系方式交给活动助手。
 3. 请以具体门店可选场次为准。线下体验与开发者大赛的三城真机调试分别预约。
+4. 12 月 18 日预约站列出北京、上海、南京、成都、深圳、杭州、广州、宁波 8 城。先选城市，再核对门店和日期。普通体验店与快闪的展期和福利分别计算。
 
 约 30 分钟的专人体验与佩戴适配。官网未承诺奖励。
 
-[原文](https://www.picoxr.com/cn/) · [报名官网](https://booking.picoxr.com/)
+[原文](https://www.picoxr.com/cn/) · [报名官网](https://booking.picoxr.com/) · [选择城市和门店](https://booking.picoxr.com/booking)
 
 <a id="shenzhen-k11"></a>
 
@@ -422,18 +424,34 @@
 
 开始时间为 2026-12-19 00:00。
 
-现场体验为 2026 年 12 月 19 日至 2027 年 1 月 3 日。可先查预约，具体场次、余位和当天最晚核销时间以预约页及现场为准。
+现场体验为 2026 年 12 月 19 日至 2027 年 1 月 3 日，门店标示 10:00 至 22:00。12 月 18 日核对时可提前预约，实际余位和最晚核销时间以当天页面及现场为准。
 
 适用平台有 小红书、抖音。
 
-1. 从原帖海报进入 PICO 官方预约页，选「立即预约」「深圳」「PICO快闪 深圳 K11 ECOAST」。预约站要求本人年满 18 周岁。收到预约码后核对日期和场次。
+1. 打开官方选城页，依次选「深圳市」「下一步」「PICO快闪 深圳K11 ECOAST」，再看日期和时段。预约站要求本人年满 18 周岁。收到预约码后核对日期和场次。
 2. 地点为深圳 K11 ECOAST 海滨文化艺术区南馆 L1 中庭。每场 30 分钟，提前 5 分钟到场签到并核销预约码。迟到超过 10 分钟会把名额让给候补。
 3. 若要兑换周边，到展区入口领集章卡，集齐任意 2 枚印章。在小红书或抖音发布至少 3 张体验图，按原帖要求带上 @PICO-XR，随后到出口兑换。仅预约或体验不能直接领礼品。
 4. 2027 年 1 月 1 日另有「一日店长」现场环节。原帖没有列出单独的线上投稿表。
 
 完成集章和现场发图要求可在出口兑换专属包挂和联名眼罩，数量有限，先到先得。
 
-[原文](https://bbs.picoxr.com/post/7717123537186848795) · [报名官网](https://booking.picoxr.com/)
+[原文](https://bbs.picoxr.com/post/7717123537186848795) · [报名官网](https://booking.picoxr.com/booking) · [预约须知](https://booking.picoxr.com/)
+
+<a id="beijing-huamao"></a>
+
+### PICO Space Pro 北京华贸快闪体验
+
+核验于 2026-12-18，进行中。
+
+12 月 18 日核验时，官方快闪店排期显示 18 日和 19 日可约，20 日起显示不可约。营业时间为 10:00 至 22:00。按最后一个开放日闭店时间提醒，预约可能提前满额。
+
+1. 年满 18 周岁的体验者可进入 PICO 预约页，选「北京市」「下一步」「PICO快闪 北京华贸购物中心店」。
+2. 地点为北京市朝阳区华贸购物中心 B1 层 SKP 联通口 PICO 展区。选日期后核对具体 30 分钟时段，有可约场次再由本人提交。
+3. 在官网「我的预约」确认本人预约结果和到店要求。只看到日期可选不代表已经约到，名额随时变化。
+
+线下体验 PICO Space Pro。预约页没有承诺赠品，深圳站的集章兑换规则不适用于此条。
+
+[原文](https://www.picoxr.com/cn/) · [报名官网](https://booking.picoxr.com/booking) · [预约须知](https://booking.picoxr.com/)
 
 <a id="space-intl"></a>
 
