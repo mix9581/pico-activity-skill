@@ -23,6 +23,16 @@ def safe(s):
     return str(s).replace("|", " / ").replace("<", "&lt;").replace(">", "&gt;")
 
 
+def public_links(d, e):
+    links = catalog.links(d, e)
+    # Only this exact public destination was verified from the official contest dialog.
+    if "manual_portal" in e:
+        if e["id"] != "space-lab" or e["manual_portal"] != "https://my.feishu.cn/share/base/shrcnwoU2LHSfxhvJWa613BvZng":
+            raise ValueError("需要重新核实官网公布的人工入口")
+        links["真机预约表（需本人飞书）"] = e["manual_portal"]
+    return links
+
+
 def render(d):
     now = catalog.stamp(d["checked"] + "T12:00")
     lines = ["# PICO 活动清单", "",
@@ -31,9 +41,9 @@ def render(d):
              "", "[安装活动助手](README.md) · [结构化活动库](skills/productivity/pico-activity/data/activities.json)",
              "", "| 活动 | 核验时状态 | 截止或计划节点 | 入口 |", "| --- | --- | --- | --- |"]
     for e in catalog.all_events(d):
-        urls = catalog.links(d, e)
+        urls = public_links(d, e)
         anchors = " · ".join(f"[{label}]({url})" for label, url in urls.items()
-                             if label in ("原文", "报名/投稿", "报名官网", "论坛话题", "数据回传") and
+                             if label in ("原文", "报名/投稿", "报名官网", "论坛话题", "数据回传", "Vibe Lab 网页上传", "已提交作品查询", "真机预约表（需本人飞书）") and
                              not (label == "报名/投稿" and url == e["source"]))
         when = "按原渠道核实" if e["state"] == "unverified" else catalog.deadline(e["end"])
         if e["state"] == "closed" and not e["end"]:
@@ -67,7 +77,7 @@ def render(d):
         if e.get("form"):
             f = d["forms"][e["form"]]
             lines += ["", "表单核对项包括 " + "、".join([*f["fields"].values(), *f["manual"]]) + "。"]
-        lines += ["", " · ".join(f"[{label}]({url})" for label, url in catalog.links(d, e).items()
+        lines += ["", " · ".join(f"[{label}]({url})" for label, url in public_links(d, e).items()
                                 if label != "原文" or not e.get("form") or e["source"] != d["forms"][e["form"]]["url"])]
     lines += ["", "## 逐平台播放奖励", "",
               "开箱、社区优质内容和 VibeLab 玩家效果奖共用下表。开箱另算符合条件的基础及加精奖。"

@@ -30,6 +30,7 @@
 | start、end、review | 无时区后缀的北京时间 YYYY-MM-DDTHH:MM。含开始、不含结束。整日截止编码为次日 00:00。暂未公布截止日的开放活动需要 YYYY-MM-DD 格式复核日 |
 | device、platforms | 资格机型或 null，支持的平台代码。实际参与资格以原帖为准 |
 | steps、reward、social、tags、topic、links | 办理步骤、奖励说明、社媒与论坛话题、话题地址、其他官方链接 |
+| manual_portal | 只适用于已核实的三城真机预约人工入口。网页清单核对活动 ID 与完整网址后才展示。旧版和新版脚本只引导从官网进入，不读取或代填该表 |
 | entry_links、regional_events | 新域名入口放在条目的 entry_links。海外独立条目放在顶层 regional_events 并明确 region 为 international。旧客户端仍能读取原有国内字段，默认不主动推送海外活动 |
 | form、report | 首次表单键，独立回传配置。monthly 使用投稿次月起的 days 天，after 使用各发布时间加 days 天及硬截止 until |
 | rules、forms | 公共奖励档位及受限字段映射。需用户决定的声明写 manual，不给默认同意值 |

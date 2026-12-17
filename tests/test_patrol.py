@@ -106,6 +106,19 @@ class Maintenance(unittest.TestCase):
         self.assertEqual(p.public_status(FEED, fallback)["source"], p.c.API)
         self.assertIsNone(p.public_status(FEED, lambda url: {})["revision"])
 
+    def test_official_upload_lookup_and_manual_booking(self):
+        import maintain
+        cn = next(e for e in FEED["events"] if e["id"] == "space-cn")
+        lab = next(e for e in FEED["events"] if e["id"] == "space-lab")
+        lines = "\n".join(p.c.details(FEED, cn, NOW))
+        for item in ("#submissions", "vibelab/myapp", "【PICO Space Program 参赛作品】", "覆盖", "Commit ID"):
+            self.assertIn(item, lines)
+        page = maintain.render(FEED)
+        self.assertIn(lab["manual_portal"], page)
+        self.assertNotIn(lab["manual_portal"], p.c.links(FEED, lab).values())
+        with self.assertRaises(ValueError):
+            maintain.public_links(FEED, {**lab, "manual_portal": "https://example.invalid/"})
+
     def test_review_packet_omits_message_bodies(self):
         import review
         def empty(url):

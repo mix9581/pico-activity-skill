@@ -1,6 +1,6 @@
 # PICO 活动清单
 
-按 2026-12-17 北京时间整理，版本 2026121704。这是带日期的静态清单。查询当天状态请运行 Skill 的 list。未公布截止时间的项目要重新核对原页。
+按 2026-12-17 北京时间整理，版本 2026121705。这是带日期的静态清单。查询当天状态请运行 Skill 的 list。未公布截止时间的项目要重新核对原页。
 
 [安装活动助手](README.md) · [结构化活动库](skills/productivity/pico-activity/data/activities.json)
 
@@ -21,8 +21,8 @@
 | [梦境世界 · 凛冬挑战赛](#dream-show) | 已截止 | 2026-12-10 当天结束 | [原文](https://bbs.picoxr.com/post/7713832797945036851) |
 | [梦境世界 · 全国竞技大赛](#dream-arena) | 已截止 | 2026-12-10 当天结束 | [原文](https://bbs.picoxr.com/post/7713832797945053235) |
 | [梦境世界 · 双 12 活动盛典](#dream-double) | 已截止 | 2026-12-13 当天结束 | [原文](https://bbs.picoxr.com/post/7713739497896624128) |
-| [PICO Space Program 2026 · 中国区开发者大赛](#space-cn) | 进行中 | 2026-12-19 09:00 前 | [原文](https://developer-cn.picoxr.com/blog/pico-space-program-CN-is-now-live/) · [报名官网](https://spaceprogram-cn.picoxr.com/) |
-| [PICO 开发者大赛 · 三城真机调试预约](#space-lab) | 进行中 | 2026-12-18 当天结束 | [原文](https://developer-cn.picoxr.com/blog/pico-space-program-CN-is-now-live/) · [报名官网](https://spaceprogram-cn.picoxr.com/) |
+| [PICO Space Program 2026 · 中国区开发者大赛](#space-cn) | 进行中 | 2026-12-19 09:00 前 | [原文](https://developer-cn.picoxr.com/blog/pico-space-program-CN-is-now-live/) · [Vibe Lab 网页上传](https://developer-cn.picoxr.com/vibelab/myapp) · [报名官网](https://spaceprogram-cn.picoxr.com/) · [已提交作品查询](https://spaceprogram-cn.picoxr.com/#submissions) |
+| [PICO 开发者大赛 · 三城真机调试预约](#space-lab) | 进行中 | 2026-12-18 当天结束 | [原文](https://developer-cn.picoxr.com/blog/pico-space-program-CN-is-now-live/) · [报名官网](https://spaceprogram-cn.picoxr.com/) · [真机预约表（需本人飞书）](https://my.feishu.cn/share/base/shrcnwoU2LHSfxhvJWa613BvZng) |
 | [PICO 三大兴趣达人交流群招募](#clubs) | 待核实 | 按原渠道核实 | [原文](https://bbs.picoxr.com/post/7680055722790993966) |
 | [PICO NPC 体验店招募](#npc-2026) | 已截止 | 2026-11-23 当天结束 | [原文](https://bbs.picoxr.com/post/7698415475843874870) |
 | [11 月社区优质投稿获奖公告](#quality-nov) | 已截止 | 已停止收集 | [原文](https://bbs.picoxr.com/post/7712888360012824576) |
@@ -322,15 +322,19 @@
 
 开始时间为 2026-10-29 00:00。
 
-1. 中国区开发者可从官方公告前往赛事主页的「立即报名参赛」。11 月 25 日起开放作品提交，报名和交作品都在 12 月 19 日上午 9 时关闭。
-2. 按作品主技术栈选择 Spatial、Unity 空间应用或沉浸内容赛道，同一内容不跨赛道重复领奖。没有设备可以用模拟器。
-3. 提交可运行安装包、操作说明、GitHub 仓库与对应 Commit ID、版本说明及作品介绍。按要求说明 AI 使用情况和历史迭代，私有仓库按官方指引授权，切勿公开密钥。
-4. 需图标、横版和方版海报、至少一张详情图。宣传视频选填。截止前可更新，最后一次有效提交进入评审。12 月 24 日查入围，12 月 26 日北京决赛，线下差旅自理。
-5. 上传完成后核对参赛页面的提交结果，保留回执，再确认安装包和源码提交版本对应。
+12 月 19 日 09:00 前先传 Vibe Lab，再由组长在官网点「提交作品」确认。仅上传不算完成两步。
 
-官网展示总奖金池与硬件福利合计 462,400 元以上，按评审授奖。获奖作品须按官方要求注册并发布到 Vibe Lab。
+1. 报名。每组 1 至 4 人，由组长通过官网「立即报名参赛」填姓名、团队人数与名称、电话、微信、邮箱、100 字以内创意简介和意向赛道。Discord 选填，协议由本人阅读确认。报名与交件同一时间关闭。
+2. 选赛道。按主技术栈选择 Spatial、Unity 空间应用或沉浸内容。相同作品只评一次。可用模拟器开发。按要求披露 AI 辅助、历史项目及本次实际改进。
+3. 准备评审版本。保存可运行安装包、使用说明、版本号与变更说明、源码仓库、对应 Commit ID。私有仓库请本人核对官方授权步骤，不在聊天或反馈中发送密钥。
+4. 准备素材。图标用 1024×1024 的 JPG 或 JPEG，最大 4 MB。宽幅和方形海报分别为 2560×1440、1024×1024 的 JPG 或 JPEG。详情页至少一张 2560×1440 的 JPG、JPEG 或 PNG。海报与详情图每张不超过 5 MB。宣传视频选填。
+5. 第一步上传。使用 PICO CLI 或 Vibe Lab 网页上传，作品描述最开头加「【PICO Space Program 参赛作品】」。报名不代表已上传，上传也不代表组长已确认。
+6. 第二步确认。每组只需组长回到官网点「提交作品」。由本人输入报名用手机号，核对作品名、GitHub 仓库地址，如实选择是否已全部提交到 Vibe Lab，再确认提交。多件作品可分次操作。作品名或仓库链接重复会覆盖旧提交，截止前以最后有效版本为准。
+7. 保存成功回执。在官网「作品名单」搜索作品名称，核实是否收录。名单顺序不表示排名，未查到时先核对回执和主办方消息，不盲目重复提交。12 月 24 日查入围，12 月 26 日北京决赛，线下差旅自理。
 
-[原文](https://developer-cn.picoxr.com/blog/pico-space-program-CN-is-now-live/) · [报名官网](https://spaceprogram-cn.picoxr.com/) · [规则与评选标准](https://spaceprogram-cn.picoxr.com/docs/pico-space-program-rules.pdf)
+官网列示的总奖金池和硬件福利合计 462,400 元以上。获奖者须按通知期限注册、发布并保持作品可下载，具体发放和维持条件见大赛规则。
+
+[原文](https://developer-cn.picoxr.com/blog/pico-space-program-CN-is-now-live/) · [Vibe Lab 网页上传](https://developer-cn.picoxr.com/vibelab/myapp) · [报名官网](https://spaceprogram-cn.picoxr.com/) · [规则与评选标准](https://spaceprogram-cn.picoxr.com/docs/pico-space-program-rules.pdf) · [已提交作品查询](https://spaceprogram-cn.picoxr.com/#submissions) · [大赛日程](https://spaceprogram-cn.picoxr.com/#timeline)
 
 <a id="space-lab"></a>
 
@@ -340,14 +344,15 @@
 
 开始时间为 2026-12-04 00:00。
 
-最后一个开放日期是 12 月 18 日，具体以当天预约时段为准。
+最后开放日为 12 月 18 日，时段以实际余位为准。到场成员需分别申请，第二条飞书审批通过消息才代表约成。
 
-1. 从中国区比赛主页「线下调试」及常见问题查看预约入口。北京、上海、广州三地字节办公室，12 月 4 日至 18 日仅周五至周日开放。
-2. 每天 3 个时段，每时段 2 小时、最多 3 组。名额有限，确认预约成功后再出行。
+1. 打开中国区官网点「真机预约」，从弹窗进入真机调试预约表。使用本人飞书账号，选择工区、日期和时段。北京、上海、广州三地，12 月 4 日至 18 日的周五至周日开放。
+2. 每天 3 个时段，每段 2 小时、最多 3 组。每位到场成员均须单独填写并使用相同团队名。首条回执仅表示收到申请，获批后另有成功通知。
+3. 临近测试日查看签到地点和楼层短信，按时到场，未按约到场可能影响后续预约。
 
-面向参赛者的线下设备调试机会，不是现金或赠机。
+面向参赛者的线下真机调试机会，未承诺现金或赠机。
 
-[原文](https://developer-cn.picoxr.com/blog/pico-space-program-CN-is-now-live/) · [报名官网](https://spaceprogram-cn.picoxr.com/)
+[原文](https://developer-cn.picoxr.com/blog/pico-space-program-CN-is-now-live/) · [报名官网](https://spaceprogram-cn.picoxr.com/) · [预约日程](https://spaceprogram-cn.picoxr.com/#timeline) · [真机预约表（需本人飞书）](https://my.feishu.cn/share/base/shrcnwoU2LHSfxhvJWa613BvZng)
 
 <a id="clubs"></a>
 
