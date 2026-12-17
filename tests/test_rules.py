@@ -91,7 +91,7 @@ class Policy(unittest.TestCase):
 
     def test_shenzhen_preview_opening_and_expiry(self):
         event = self.ev["shenzhen-k11"]
-        self.assertEqual(catalog.links(self.data, event)["报名官网"], "https://booking.picoxr.com/")
+        self.assertEqual(catalog.links(self.data, event)["报名官网"], "https://booking.picoxr.com/booking")
         self.assertEqual(event["min_images"], 3)
         self.assertEqual(set(event["platforms"]), {"red", "douyin"})
 
@@ -106,6 +106,15 @@ class Policy(unittest.TestCase):
         self.assertIn("今天截止", alerts("2027-01-03T12:00")[0]["reasons"])
         self.assertEqual(period(event, stamp("2027-01-04T00:00")), "已截止")
         self.assertFalse(alerts("2027-01-04T00:00"))
+
+    def test_beijing_last_session_does_not_close_shenzhen(self):
+        bj, sz = self.ev["beijing-huamao"], self.ev["shenzhen-k11"]
+        self.assertEqual(catalog.links(self.data, bj)["报名官网"], "https://booking.picoxr.com/booking")
+        self.assertEqual(period(bj, stamp("2026-12-18T14:00")), "进行中")
+        when = stamp("2026-12-19T22:00")
+        self.assertEqual(period(bj, when), "已截止")
+        self.assertEqual(period(sz, when), "进行中")
+        self.assertNotIn("min_images", bj)
 
     def test_dedup_rule_update_only(self):
         self.messages()
