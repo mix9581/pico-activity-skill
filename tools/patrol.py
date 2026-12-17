@@ -20,6 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "skills/productivity/pico-activity/scripts"))
 import catalog as c
 import feedback as fb
+from reminders import signature
 
 DESK = Path.home() / ".pico-activity-maintainer"
 SOURCES = Path(__file__).with_name("sources.json")
@@ -83,8 +84,16 @@ def parse_page(url, html):
         except (ValueError, TypeError):
             continue
         links[address] = {"url": address, "title": " ".join(label.split())[:100]}
-    return {"url": url, "status": "已读取公开正文", "hash": c.digest(text),
+    page = {"url": url, "status": "已读取公开正文", "hash": c.digest(text),
             "links": list(links.values())[:60]}
+    if url == "https://spaceprogram-cn.picoxr.com/":
+        # The list of submitted projects can change many times before a deadline.
+        # Only ignore the names and counter, keeping section instructions under review.
+        entries = re.search(r"已收录\s*(\d+)\s*个作品.*?展开全部（共\s*(\d+)\s*个作品）(?=\s*AWARDS)", text)
+        if entries and entries[1] == entries[2]:
+            page["entry_count"] = int(entries[1])
+            page["outside_list"] = c.digest(text[:entries.start()] + text[entries.end():])
+    return page
 
 
 def scan(url):
@@ -245,6 +254,16 @@ def review_queue(d, now):
     return todo
 
 
+def feed_delta(d, previous):
+    current = {e["id"]: signature(d, e) for e in c.all_events(d)}
+    old = previous.get("catalog_hashes")
+    changes = None
+    if old is not None:
+        changes = {"added": sorted(set(current) - set(old)), "removed": sorted(set(old) - set(current)),
+                   "updated": sorted(k for k in current if k in old and old[k] != current[k])}
+    return {"catalog_hashes": current, "catalog_changes": changes, "previous_revision": previous.get("revision")}
+
+
 def collect(d, now, previous, forum, scanner=scan, fetch=fb.gh, checked=None, live_forum=False):
     urls = json.loads(SOURCES.read_bytes())
     observations = dict(previous.get("observations", {}))
@@ -260,9 +279,14 @@ def collect(d, now, previous, forum, scanner=scan, fetch=fb.gh, checked=None, li
         if p.get("hash"):
             before = last.get(p["url"])
             p["delta"] = "首轮" if not before else "正文有变" if before != p["hash"] else "无变化"
+            if p.get("outside_list"):
+                old = previous.get("pages", {}).get("中国区大赛", {})
+                if old.get("outside_list") == p["outside_list"] and before != p["hash"]:
+                    p["delta"] = "仅已提交作品名单变化"
             last[p["url"]] = p["hash"]
         candidates.extend(p.pop("links"))
     return {"time": now.isoformat(timespec="seconds"), "revision": d["revision"], "pages": pages,
+            **feed_delta(d, previous),
             "hashes": last, "forum_posts": len(forum), "observations": observations, "links": classify(candidates, d, previous.get("links", {}).get("seen", {})),
             "queue": review_queue(d, now), "github": inbox(previous.get("github", {}), fetch),
             "notes": "需浏览器核对的来源没有结论。群内线索需授权及公开复核。没有自动发布或回复。"}
@@ -299,8 +323,9 @@ def brief(report, d):
     return {"time": r["time"], "revision": r["revision"],
             "pages": {name: p["status"] + " " + p.get("delta", "") for name, p in r["pages"].items()},
             "public_sync": r.get("public_sync"), "post_checks": r.get("post_checks", {}),
+            "catalog_changes": r.get("catalog_changes"), "previous_revision": r.get("previous_revision"),
             "forum_posts": r["forum_posts"], "entry_count": len(c.all_events(d)),
-            "matched_urls": len(r["links"]["matched"]), "new_or_changed": len(r["links"]["changes"]),
+            "matched_urls": len(r["links"]["matched"]), "new_or_changed_links": len(r["links"]["changes"]),
             "queue": r["queue"], "observations": r.get("observations", {}), "github": {k: {name: v.get(name) for name in ("status", "total", "changed", "open")}
                                        for k, v in r["github"].items()},
             "events": [{"id": e["id"], "title": e["title"], "state": e["state"], "end": e["end"],
@@ -322,6 +347,11 @@ def overview(report, data):
              "", "[公共清单](https://github.com/" + c.REPO + "/blob/main/ACTIVITIES.md) · "
              + "[反馈入口](" + fb.WEB + ") · [本轮数据](latest.json) · [复核简报](brief.json)", "",
              "## 优先核对", ""]
+    changes = report.get("catalog_changes")
+    if changes is not None:
+        for key, name in (("added", "新增活动"), ("updated", "规则更新"), ("removed", "移除条目")):
+            if changes[key]:
+                lines.append(f"- {name} · " + "、".join(names.get(k, k) for k in changes[key]))
     for row in report["queue"]:
         lines.append(f"- [{names[row['event']]}]({row['source']})，{row['reason']}")
     if not report["queue"]:

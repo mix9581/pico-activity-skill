@@ -85,6 +85,30 @@ class Maintenance(unittest.TestCase):
         self.assertIsNone(second["comments"]["total"])
         self.assertFalse(p.inbox(second, fixture)["comments"]["changed"])
 
+    def test_feed_and_link_changes_are_separate(self):
+        import copy
+        base = p.feed_delta(FEED, {})
+        self.assertIsNone(base["catalog_changes"])
+        new = copy.deepcopy(FEED)
+        new["events"][0]["checked"] = "2026-12-16"
+        self.assertFalse(p.feed_delta(new, base)["catalog_changes"]["updated"])
+        new["events"][1]["reward"] += " 已修改"
+        self.assertEqual(p.feed_delta(new, base)["catalog_changes"]["updated"], [new["events"][1]["id"]])
+
+    def test_participant_counter_change_is_not_rule_change(self):
+        def scan(count, deadline):
+            def fetch(url):
+                html = "<p>" + "公开页面说明 " * 20 + f"截止 {deadline} 已收录 {count} 个作品 作品名 "
+                html += f"展开全部（共 {count} 个作品） AWARDS 奖池与日程</p>"
+                return p.parse_page(url, html)
+            return fetch
+        base = p.collect(FEED, NOW, {}, [], scan(11, "09:00"), no_issues)
+        new = p.collect(FEED, NOW, base, [], scan(12, "09:00"), no_issues)
+        moved = p.collect(FEED, NOW, new, [], scan(13, "08:00"), no_issues)
+        self.assertEqual(new["pages"]["中国区大赛"]["delta"], "仅已提交作品名单变化")
+        self.assertEqual(moved["pages"]["中国区大赛"]["delta"], "正文有变")
+        self.assertEqual(new["pages"]["社区首页"]["delta"], "正文有变")
+
     def test_known_body_changes_and_failed_retrieval(self):
         self.assertIn(EVENT, p.rule_posts(FEED, NOW))
         self.assertIn(EVENT, p.rule_posts(FEED, p.c.stamp("2027-01-15T12:00")))
