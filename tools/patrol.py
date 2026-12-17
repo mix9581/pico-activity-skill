@@ -150,7 +150,7 @@ def rule_posts(data, now):
                         and c.stamp(e["end"]) + timedelta(days=40) >= now))})[:30]
 
 
-def browser_forum(dest, name=None, posts=()):
+def browser_forum(dest, name=None, posts=(), check_venues=False):
     """One interactive browser check. Do not touch user-owned spaces or tabs."""
     app = shutil.which("ego-browser")
     c.require(app, "本机没有 ego-browser，可改用 --forum-file")
@@ -163,7 +163,7 @@ def browser_forum(dest, name=None, posts=()):
                 + ";globalThis.picoForumTerms=" + json.dumps(FORUM_TERMS, ensure_ascii=True)
                 + ";globalThis.picoRuleIds=" + json.dumps(ids) + ";await import('" + script + "')")
         res = subprocess.run([app, "nodejs", "-e", expr], capture_output=True, encoding="utf-8",
-                             errors="replace", timeout=65 + 12 * len(ids))
+                             errors="replace", timeout=210 if file == "venues.mjs" else 65 + 12 * len(ids))
         c.require(not res.returncode, "浏览器检查失败，请核对当前任务空间")
         return res.stdout + "\n" + res.stderr
     result = run("forum.mjs")
@@ -177,8 +177,53 @@ def browser_forum(dest, name=None, posts=()):
     path = dest / "forum.json"
     atomic(path, [item for group in groups for item in group])
     rows = import_forum(path)
+    venues = None
+    if check_venues:
+        try:
+            output = run("venues.mjs")
+            payload = next((s for s in output.splitlines() if s.startswith("PICO_VENUES_JSON ")), "")
+            venues = json.loads(payload[len("PICO_VENUES_JSON "):])
+        except (OSError, subprocess.SubprocessError, ValueError):
+            # Missing venue data must not discard a successful forum scan.
+            venues = None
     run("finish-forum.mjs")
-    return rows, reports
+    return rows, reports, venues
+
+
+def venue_report(raw, previous, requested):
+    """Compare successfully read public store lists. No contacts, bookings or user fields."""
+    last = previous.get("venues", {}).get("baseline")
+    summary = {"status": "本轮未核对" if not requested else "读取失败，需复核",
+               "cities": 0, "stores": 0, "popup_count": 0, "changes": None}
+    report = {"summary": summary, "baseline": last, "listings": {}}
+    if not requested or not isinstance(raw, dict) or not 1 <= len(raw) <= 30:
+        return report
+    names = []
+    for city, row in raw.items():
+        if (not isinstance(city, str) or not re.fullmatch(r"[\u4e00-\u9fff]{1,10}市", city)
+                or not isinstance(row, dict) or set(row) != {"count", "popups"}
+                or type(row["count"]) is not int or not 1 <= row["count"] <= 200
+                or not isinstance(row["popups"], list) or len(row["popups"]) > row["count"]):
+            continue
+        if any(not isinstance(label, str) or not re.fullmatch(r"[\u4e00-\u9fffA-Za-z0-9 ·（）()&.-]{2,60}", label)
+               or re.search(r"\d{6}", label) or not re.search("快闪|巡展|体验展|体验会|pop[- ]?up", label, re.I)
+               for label in row["popups"]):
+            continue
+        summary["cities"] += 1
+        summary["stores"] += row["count"]
+        for label in row["popups"]:
+            names.append(city + " " + label)
+            report["listings"].setdefault(city, []).append(label)
+    summary["popup_count"] = len(names)
+    if summary["cities"] < len(raw):
+        summary["status"] = "部分城市未读到，不能判断撤展" if summary["cities"] else "读取失败，需复核"
+        return report
+    new = sorted(c.digest(n) for n in names)
+    report["baseline"] = new
+    summary["status"] = "已读城市和门店，不代表有余位"
+    if last is not None:
+        summary["changes"] = {"added": len(set(new) - set(last)), "missing": len(set(last) - set(new))}
+    return report
 
 
 def checked_sources(file, known, now):
@@ -346,6 +391,7 @@ def brief(report, d):
             "public_sync": r.get("public_sync"), "post_checks": r.get("post_checks", {}),
             "catalog_changes": r.get("catalog_changes"), "previous_revision": r.get("previous_revision"),
             "forum_status": r.get("forum_status", "未记录论坛采集状态"),
+            "venue_summary": r.get("venues", {}).get("summary"),
             "pending_posts": [url for url in r.get("pending_posts", []) if PUBLIC_POST.fullmatch(url)][:30],
             "forum_posts": r["forum_posts"], "entry_count": len(c.all_events(d)),
             "matched_urls": len(r["links"]["matched"]), "new_or_changed_links": len(r["links"]["changes"]),
@@ -398,6 +444,18 @@ def overview(report, data):
         for url in report["pending_posts"]:
             if PUBLIC_POST.fullmatch(url):
                 lines.append(f"- [核对原帖 {url.rsplit('/', 1)[-1]}]({url})")
+    if report.get("venues"):
+        result = report["venues"]
+        summary = result["summary"]
+        lines += ["", "## 快闪门店", "", "[官方预约选城页](https://booking.picoxr.com/booking)　"
+                  + summary["status"] + f"。读到 {summary['cities']} 城、{summary['stores']} 家门店。"]
+        if summary["changes"] is not None:
+            lines.append(f"对比上次完整名单，本轮新增 {summary['changes']['added']} 家快闪，"
+                         f"未再出现 {summary['changes']['missing']} 家。名单变化需要核实展期。")
+        elif summary["cities"] and "已读" in summary["status"]:
+            lines.append("本轮首次完整读取，暂不判断增减。")
+        for city, shops in result["listings"].items():
+            lines.append("- " + city + " · " + "、".join(shops))
     if checks:
         lines += ["", "## 官方活动原帖正文和入口", ""]
         for url, state in checks.items():
@@ -428,8 +486,11 @@ def main():
     parser.add_argument("--forum-file", action="append", type=Path, default=[])
     parser.add_argument("--verified-file", type=Path, help="手工核验记录，仅接受固定格式")
     parser.add_argument("--forum-live", action="store_true", help="本次通过 Ego 只读检查两个公开版块")
+    parser.add_argument("--venues-live", action="store_true", help="在同一空间只读核对官方快闪门店名单")
     parser.add_argument("--space-name", help="当前已由维护者打开的专属任务空间")
     args = parser.parse_args()
+    if args.venues_live and not args.forum_live:
+        parser.error("--venues-live 需要同时指定 --forum-live")
     dest = args.state_dir.expanduser().resolve()
     c.require(dest != ROOT and ROOT not in dest.parents, "请将巡查报告放在仓库以外")
     dest.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -442,16 +503,17 @@ def main():
         url for event in c.all_events(d) for url in c.links(d, event).values()}
     known.update(url for url in prev.get("pending_posts", []) if PUBLIC_POST.fullmatch(url))
     checked = checked_sources(args.verified_file, known, now)
-    live, fingerprints = False, {}
+    live, fingerprints, venues = False, {}, None
     if args.forum_live:
         try:
-            rows, fingerprints = browser_forum(dest, args.space_name, rule_posts(d, now))
+            rows, fingerprints, venues = browser_forum(dest, args.space_name, rule_posts(d, now), args.venues_live)
             forum.extend(rows)
             live = True
         except (OSError, subprocess.SubprocessError, TypeError, KeyError, ValueError):
             print("论坛实时提取未完成，需浏览器复核。其他检查继续。")
     report = collect(d, now, prev, forum, checked=checked, live_forum=live, requested_forum=args.forum_live)
     report.update(compare_posts(fingerprints, prev))
+    report["venues"] = venue_report(venues, prev, args.venues_live)
     report["public_sync"] = public_status(d)
     atomic(dest / now.strftime("patrol-%Y%m%d-%H%M%S-%f.json"), report)
     atomic(dest / "brief.json", brief(report, d))
@@ -467,6 +529,8 @@ def main():
         print("GitHub", kind, r["status"], "总数", r["total"], "有变", len(r["changed"]))
     print("线上", report["public_sync"]["status"], report["public_sync"]["revision"])
     print("本轮正文", len(fingerprints), "需复核", sum("待核" in s for s in report["post_checks"].values()))
+    if args.venues_live:
+        print("门店", report["venues"]["summary"])
     print(report["notes"])
 
 

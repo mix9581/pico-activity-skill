@@ -19,6 +19,41 @@ def no_issues(path):
 
 
 class Maintenance(unittest.TestCase):
+    def test_venue_changes_require_two_complete_reads(self):
+        a = {"北京市": {"count": 3, "popups": ["PICO快闪 北京示例店"]}}
+        b = {"深圳市": {"count": 4, "popups": ["PICO快闪 深圳K11 ECOAST"]}}
+        first = p.venue_report(a, {}, True)
+        self.assertEqual(first["summary"]["popup_count"], 1)
+        self.assertIsNone(first["summary"]["changes"])
+        both = p.venue_report({**a, **b}, {"venues": first}, True)
+        self.assertEqual(both["summary"]["changes"], {"added": 1, "missing": 0})
+        self.assertEqual(both["summary"]["stores"], 7)
+        for raw in [None, {}, {"北京市": None}, {**a, "深圳市": None},
+                    {"深圳市": {"count": 1, "popups": ["PICO快闪 123456789"]}},
+                    {"深圳市": {"count": 1, "popups": ["PICO快闪 示例店"], "contact": "PRIVATE"}},
+                    {"深圳市": {"count": 1, "popups": ["PICO快闪 [链接](test)"]}}]:
+            missing = p.venue_report(raw, {"venues": both}, True)
+            self.assertIsNone(missing["summary"]["changes"])
+            self.assertEqual(missing["baseline"], both["baseline"])
+            self.assertNotIn("PRIVATE", str(missing))
+            self.assertNotIn("123456789", str(missing))
+        skipped = p.venue_report(None, {"venues": both}, False)
+        self.assertIn("未核对", skipped["summary"]["status"])
+        again = p.venue_report({**b, **a}, {"venues": skipped}, True)
+        self.assertEqual(again["summary"]["changes"], {"added": 0, "missing": 0})
+        last = p.venue_report(b, {"venues": again}, True)
+        self.assertEqual(last["summary"]["changes"], {"added": 0, "missing": 1})
+
+    def test_venue_names_only_in_private_overview(self):
+        def empty(url):
+            return {"url": url, "status": "待核", "links": []}
+        report = p.collect(FEED, NOW, {}, [], empty, no_issues)
+        raw = {"北京市": {"count": 1, "popups": ["PICO快闪 示例店"]}}
+        report["venues"] = p.venue_report(raw, {}, True)
+        self.assertIn("示例店", p.overview(report, FEED))
+        self.assertNotIn("示例店", str(p.brief(report, FEED)))
+        self.assertEqual(p.brief(report, FEED)["venue_summary"]["popup_count"], 1)
+
     def test_pending_posts_survive_missing_pages_but_leave_after_review(self):
         import review
         candidate = "https://bbs.picoxr.com/post/7777777777777777777"
