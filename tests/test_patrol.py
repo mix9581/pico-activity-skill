@@ -19,6 +19,32 @@ def no_issues(path):
 
 
 class Maintenance(unittest.TestCase):
+    def test_maintenance_stops_the_countdown_at_the_exact_cutoff(self):
+        for deadline in ("2026-12-19T00:00", "2026-12-19T09:00"):
+            cutoff = p.c.stamp(deadline)
+            entry = dict(FEED["events"][0], start="2026-12-07T00:00", end=deadline, state="open")
+            data = dict(FEED, events=[entry], regional_events=[])
+            before = p.review_queue(data, cutoff - p.timedelta(seconds=1))
+            self.assertIn("七天内截止", before[0]["reason"])
+            self.assertEqual(p.c.period(entry, cutoff), "已截止")
+            self.assertIn("刚截止", p.review_queue(data, cutoff)[0]["reason"])
+            self.assertEqual(p.review_queue(data, cutoff + p.timedelta(days=1)), [])
+
+    def test_opening_day_checks_use_the_same_start_as_the_public_feed(self):
+        start = "2026-12-19T00:00"
+        event = dict(FEED["events"][0], start=start, end="2027-01-04T00:00", state="open")
+        data = dict(FEED, events=[event], regional_events=[])
+        at = p.c.stamp(start)
+        self.assertEqual(p.review_queue(data, at - p.timedelta(seconds=1)), [])
+        self.assertIn("今天开始", p.review_queue(data, at)[0]["reason"])
+        self.assertEqual(p.review_queue(data, at + p.timedelta(days=1)), [])
+        event["end"] = "2026-12-19T09:00"
+        note = p.review_queue(data, at)[0]["reason"]
+        self.assertIn("今天开始", note)
+        self.assertIn("截止", note)
+        event["state"] = "closed"
+        self.assertEqual(p.review_queue(data, at), [])
+
     def test_venue_changes_require_two_complete_reads(self):
         a = {"北京市": {"count": 3, "popups": ["PICO快闪 北京示例店"]}}
         b = {"深圳市": {"count": 4, "popups": ["PICO快闪 深圳K11 ECOAST"]}}

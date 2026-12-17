@@ -302,13 +302,17 @@ def review_queue(d, now):
         state = c.period(e, now)
         if state == "待核实" or state == "待复核":
             reason = state
-        elif e["state"] == "open" and e.get("end") and now <= c.stamp(e["end"]) <= now + timedelta(days=7):
+        elif e["state"] == "open" and e.get("end") and now < c.stamp(e["end"]) <= now + timedelta(days=7):
             reason = "七天内截止，复核具体时刻和回传"
         elif e["state"] == "open" and e.get("end") and now - timedelta(days=1) < c.stamp(e["end"]) <= now:
             reason = "刚截止，跟进后续入口"
-        elif e.get("review") and 0 <= (c.day(e["review"]) - now.date()).days <= 7:
+        elif state != "已截止" and e.get("review") and 0 <= (c.day(e["review"]) - now.date()).days <= 7:
             reason = "复核日将到，检查资格与表单"
         else:
+            reason = ""
+        if state == "进行中" and e.get("start") and c.stamp(e["start"]).date() == now.date():
+            reason = "今天开始，" + (reason or "复核参与资格和入口")
+        if not reason:
             continue
         todo.append({"event": e["id"], "reason": reason, "source": e["source"]})
     return todo
