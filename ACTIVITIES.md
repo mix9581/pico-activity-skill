@@ -1,6 +1,6 @@
 # PICO 活动清单
 
-按 2026-12-17 北京时间整理，版本 2026121705。这是带日期的静态清单。查询当天状态请运行 Skill 的 list。未公布截止时间的项目要重新核对原页。
+按 2026-12-17 北京时间整理，版本 2026121706。这是带日期的静态清单。查询当天状态请运行 Skill 的 list。未公布截止时间的项目要重新核对原页。
 
 [安装活动助手](README.md) · [结构化活动库](skills/productivity/pico-activity/data/activities.json)
 
@@ -13,7 +13,7 @@
 | [我在 VibeLab 玩了什么 · 玩家体验](#vibe-play) | 进行中 | 2026-12-31 当天结束 | [原文](https://bbs.picoxr.com/post/7716872435539001371) · [论坛话题](https://bbs.picoxr.com/topic/7719340073682272306?filter=3) · [报名/投稿](https://bytedance.larkoffice.com/share/base/form/shrcnPeuzgkpiicFKI0OuBHbTx1) |
 | [我在 VibeLab 发布了新作品 · 创作者](#vibe-publish) | 进行中 | 2026-12-31 当天结束 | [原文](https://bbs.picoxr.com/post/7716872435539951643) · [论坛话题](https://bbs.picoxr.com/topic/7714596563452723209?filter=3) · [报名/投稿](https://bytedance.larkoffice.com/share/base/form/shrcn1DULFAdIDMaQN7IUPOEVdc) |
 | [PICO × TRAE 圣诞空间奇境 · 创作者征集](#xmas-build) | 进行中 | 2026-12-23 当天结束（保守提醒） | [原文](https://bbs.picoxr.com/post/7715843220747698191) · [报名/投稿](https://bytedance.larkoffice.com/share/base/form/shrcnoi087HwUXJn0ci2NAcO8jh) |
-| [PICO × TRAE 圣诞空间奇境 · 晒参赛作品](#xmas-play) | 未开始 | 2027-01-05 当天结束 | [原文](https://bbs.picoxr.com/post/7715843220747698191) |
+| [PICO × TRAE 圣诞空间奇境 · 晒参赛作品](#xmas-play) | 进行中 | 2027-01-05 当天结束 | [原文](https://bbs.picoxr.com/post/7715843220747698191) |
 | [PICO OS 6.4.0 系统公测申请](#os64) | 进行中 | 未公布截止时间 | [原文](https://bytedance.larkoffice.com/share/base/form/shrcnthu2HJlK66WGAWVIk3ERsb) |
 | [DP PCVR 内测报名](#dp-pcvr) | 已截止 | 已停止收集 | [原文](https://bytedance.larkoffice.com/share/base/form/shrcn0aWffmsfztT7HWXlFE5ZJN) |
 | [购机赠品与晒单权益核对](#store) | 待核实 | 按原渠道核实 | [原文](https://mall.picoxr.com/cn/pc/product/pico?spu_id=7711288679745978394) |
@@ -186,32 +186,33 @@
 
 1. 提交过往 Demo 或作品介绍及构想，先到先审、择优选 50 人。可申请借用开发样机，无头显可用模拟器。
 2. 用 PICO CLI 完成可在真机稳定交互的原创圣诞或冬日 MR 空间作品，静态演示、概念视频或纯模型不接受。
-3. 12 月 24 日前在 Vibe Lab 上架并过审，版本说明备注“参加「圣诞空间奇境」征集赛”。传播期按玩家赛道的统一话题和时间执行。
+3. 12 月 24 日前在 Vibe Lab 上架并过审，版本说明备注“参加「圣诞空间奇境」征集赛”。官方最新传播期为 12 月 15 日至 2027 年 1 月 5 日，使用统一话题 #PICO×TRAE圣诞空间奇境#。
 4. 按作品汇总公开播放量、互动及质量评审。数据截止后 15 个工作日内关注公示，收到获奖通知后 7 个工作日内按官方渠道办理领奖。
 
 第 1 至 3 名分别 2 万、1 万、5 千元，4 至 10 名各 1 千元，11 至 50 名各 2,000 TRAE 积分。作品全渠道达到 100 万有效播放，创作者还有机会获赠 Space Pro。
 
 表单核对项包括 创作者昵称或姓名及手机号、开发者身份、AI 编程经验、MR/VR/3D 经验和技术栈、过往作品或 Demo 链接、参赛构想、是否拥有设备、能否在 12 月 24 日前上架、活动规则与原创承诺。
 
-[原文](https://bbs.picoxr.com/post/7715843220747698191) · [创作者中心](https://developer-cn.picoxr.com/distribute/#distribute-vibe) · [上架说明](https://developer-cn.picoxr.com/document/distribute/upload-to-vibelab/) · [报名/投稿](https://bytedance.larkoffice.com/share/base/form/shrcnoi087HwUXJn0ci2NAcO8jh)
+[原文](https://bbs.picoxr.com/post/7715843220747698191) · [创作者中心](https://developer-cn.picoxr.com/distribute/#distribute-vibe) · [上架说明](https://developer-cn.picoxr.com/document/distribute/upload-to-vibelab/) · [Android Spatial 与 Unity 作品提交要求](https://developer-cn.picoxr.com/document/distribute/pico-vibelab-requirements/) · [报名/投稿](https://bytedance.larkoffice.com/share/base/form/shrcnoi087HwUXJn0ci2NAcO8jh)
 
 <a id="xmas-play"></a>
 
 ### PICO × TRAE 圣诞空间奇境 · 晒参赛作品
 
-核验于 2026-12-17，未开始。
+核验于 2026-12-17，进行中。
 
-开始时间为 2026-12-20 00:00。
+开始时间为 2026-12-15 00:00。
 
-引言写「即日起」，细则明确传播期从 12 月 20 日起，按细则提醒。
+12 月 17 日晚复核原帖，社媒传播期已改为 12 月 15 日至 2027 年 1 月 5 日。现在即可发布符合要求的视频。
 
 适用平台有 抖音、B站、小红书、微信视频号。
 
 社媒话题 ‘#PICO×TRAE圣诞空间奇境#’
 
-1. 在 Vibe Lab 体验参赛作品，发布可明确识别对应作品的原创演示或试玩视频，保持账号、视频和播放数据公开可查。
+1. 创作者与 PICO Space Pro 用户可在 Vibe Lab 体验参赛作品，发布能明确识别对应作品的原创演示、录屏或试玩视频，保持账号、视频和播放数据公开可查。
 2. 任选支持的平台，带 #PICO×TRAE圣诞空间奇境#，没有单独玩家报名表。多平台可累计，同平台重复、过短、私密、异常播放不计。
 3. 截至 2027 年 1 月 5 日 24 时按作品合并各作者及各平台数据，小红书取公开阅读或播放量。主办方取证。关注 PICO、TRAE 官方公示，分配细节以官方答复为准。
+4. 投稿前核对原帖中的署名、后续非商业宣传使用及剪辑授权条款。数据截止后 15 个工作日内留意官方公示，收到获奖通知后按指引在 7 个工作日内办理。
 
 同一参赛作品的全平台有效公开播放每满 1 万对应 500 元创作基金，最高 5 万元。作品归集金额不等于单个视频作者可得金额。另抽 10 个背包。
 

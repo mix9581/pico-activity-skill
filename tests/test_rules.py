@@ -96,7 +96,22 @@ class Policy(unittest.TestCase):
         self.data["rules"]["views"][1][1] += 1
         self.assertEqual({"unbox", "vibe-play", "quality"}, {r["event"] for r in self.messages()})
 
+    def test_retroactive_opening_update(self):
+        event = self.ev["xmas-play"]
+        self.assertEqual(event["start"], "2026-12-15T00:00")
+        self.assertEqual(period(event, NOW), "进行中")
+        # Replay the earlier announcement, then apply the corrected start date.
+        event["start"] = "2026-12-20T00:00"
+        self.messages()
+        event["start"] = "2026-12-15T00:00"
+        todo = self.messages()
+        self.assertEqual([n["event"] for n in todo], ["xmas-play"])
+        self.assertEqual(set(todo[0]["reasons"]), {"规则更新", "已开放"})
+        self.assertFalse(self.messages())
+
     def test_new_open_and_end(self):
+        # Use an explicit future date so later public feed changes do not erase the preview scenario.
+        self.ev["xmas-play"]["start"] = "2026-12-20T00:00"
         self.messages()
         self.assertIn("已开放", str(self.messages(stamp("2026-12-20T00:00"))))
         self.assertIn("七天内截止", str(self.messages(stamp("2026-12-24T00:00"))))
