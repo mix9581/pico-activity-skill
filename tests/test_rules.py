@@ -59,7 +59,10 @@ class Policy(unittest.TestCase):
         self.assertEqual([new_id], [n["event"] for n in self.messages()])
         self.assertEqual([], self.messages())
         self.assertEqual(newer, load(self.db, online=False)[0])
-        for invalid in (old, dict(newer, checked="2026-12-18"), {"schema": 0}):
+        # Keep the conflicting snapshot distinct regardless of the release date.
+        conflict = copy.deepcopy(newer)
+        conflict["events"][0]["reward"] += " 内容不同"
+        for invalid in (old, conflict, {"schema": 0}):
             cached, m = load(self.db, fetch=lambda url: invalid)
             self.assertEqual(newer, cached)
             self.assertTrue(m["warning"])
@@ -85,6 +88,24 @@ class Policy(unittest.TestCase):
         ids = {n["event"] for n in self.messages()}
         self.assertFalse(ids & {"store", "bundles", "dp-pcvr", "dream-arena", "dream-double", "dream-show"})
         self.assertEqual("待复核", period(self.ev["os64"], stamp("2026-12-24T00:00")))
+
+    def test_shenzhen_preview_opening_and_expiry(self):
+        event = self.ev["shenzhen-k11"]
+        self.assertEqual(catalog.links(self.data, event)["报名官网"], "https://booking.picoxr.com/")
+        self.assertEqual(event["min_images"], 3)
+        self.assertEqual(set(event["platforms"]), {"red", "douyin"})
+
+        def alerts(when):
+            return [n for n in self.messages(stamp(when)) if n["event"] == event["id"]]
+
+        self.assertEqual(alerts("2026-12-18T20:00")[0]["reasons"], ["即将开始"])
+        self.assertFalse(alerts("2026-12-18T20:01"))
+        self.assertEqual(alerts("2026-12-19T08:00")[0]["reasons"], ["已开放"])
+        self.assertFalse(alerts("2026-12-19T20:00"))
+        self.assertIn("七天内截止", alerts("2026-12-27T20:00")[0]["reasons"])
+        self.assertIn("今天截止", alerts("2027-01-03T12:00")[0]["reasons"])
+        self.assertEqual(period(event, stamp("2027-01-04T00:00")), "已截止")
+        self.assertFalse(alerts("2027-01-04T00:00"))
 
     def test_dedup_rule_update_only(self):
         self.messages()

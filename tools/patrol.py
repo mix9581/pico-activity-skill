@@ -24,8 +24,12 @@ from reminders import signature
 
 DESK = Path.home() / ".pico-activity-maintainer"
 SOURCES = Path(__file__).with_name("sources.json")
-KEYWORD = re.compile("活动|招募|奖励|优惠|公测|内测|打卡|福利|体验官|限免|征集|挑战|赛事|大赛|报名|分享计划|"
-                     r"\b(?:contest|program|jam|challenge|discount|sale|offers?|rewards?|events?|festival|hackathon|beta|giveaway)\b", re.I)
+# The live browser and public HTML scans use the same Chinese event vocabulary.
+FORUM_TERMS = ("活动", "招募", "奖励", "优惠", "公测", "内测", "打卡", "福利", "体验官", "限免",
+               "征集", "挑战", "赛事", "大赛", "报名", "分享计划", "获奖", "创作", "抽奖", "话题投稿",
+               "联动", "公告", "快闪", "巡展", "体验会", "见面会", "线下体验", "体验预约", "路演", "一日店长")
+KEYWORD = re.compile("|".join(map(re.escape, FORUM_TERMS)) +
+                     r"|\b(?:contest|program|jam|challenge|discount|sale|offers?|rewards?|events?|festival|hackathon|beta|giveaway|pop[- ]?up)\b", re.I)
 PUBLIC_POST = re.compile(r"https://bbs\.picoxr\.com/post/\d{16,22}")
 ROUTE = {"broken-link": "先复查入口、地区和收集状态。失效时停止推荐并保留原帖。",
          "rules": "核对原文时间及受影响的历史报名。更新规则与变更提醒。",
@@ -156,6 +160,7 @@ def browser_forum(dest, name=None, posts=()):
         script = Path(__file__).with_name(file).resolve().as_uri()
         ids = [url.split("/")[-1] for url in posts if PUBLIC_POST.fullmatch(url)]
         expr = ("globalThis.picoPublicSpace=" + json.dumps(name, ensure_ascii=True)
+                + ";globalThis.picoForumTerms=" + json.dumps(FORUM_TERMS, ensure_ascii=True)
                 + ";globalThis.picoRuleIds=" + json.dumps(ids) + ";await import('" + script + "')")
         res = subprocess.run([app, "nodejs", "-e", expr], capture_output=True, encoding="utf-8",
                              errors="replace", timeout=65 + 12 * len(ids))
@@ -236,6 +241,16 @@ def classify(rows, d, before):
     return {"seen": seen, "changes": fresh, "matched": sorted(matched)}
 
 
+def pending_posts(d, previous, links, checked):
+    """Keep unresolved forum leads across runs. Store public post URLs only."""
+    known = {e["source"] for e in c.all_events(d)}
+    pending = {url for url in previous.get("pending_posts", []) if PUBLIC_POST.fullmatch(url)}
+    pending.update(item["url"] for item in links["changes"]
+                   if not item["known"] and PUBLIC_POST.fullmatch(item["url"]))
+    resolved = {url for url, note in checked.items() if note["verdict"] == "已复核"}
+    return sorted(pending - known - resolved)
+
+
 def review_queue(d, now):
     todo = []
     for e in c.all_events(d):
@@ -264,7 +279,8 @@ def feed_delta(d, previous):
     return {"catalog_hashes": current, "catalog_changes": changes, "previous_revision": previous.get("revision")}
 
 
-def collect(d, now, previous, forum, scanner=scan, fetch=fb.gh, checked=None, live_forum=False):
+def collect(d, now, previous, forum, scanner=scan, fetch=fb.gh, checked=None, live_forum=False,
+            requested_forum=False):
     urls = json.loads(SOURCES.read_bytes())
     observations = dict(previous.get("observations", {}))
     observations.update(checked or {})
@@ -285,9 +301,14 @@ def collect(d, now, previous, forum, scanner=scan, fetch=fb.gh, checked=None, li
                     p["delta"] = "仅已提交作品名单变化"
             last[p["url"]] = p["hash"]
         candidates.extend(p.pop("links"))
+    links = classify(candidates, d, previous.get("links", {}).get("seen", {}))
+    forum_status = ("已读取两个公开版块" if live_forum else
+                    "浏览器巡查未完成，不能判定没有新帖" if requested_forum else
+                    "仅导入文件" if forum else "本轮未检查论坛列表")
     return {"time": now.isoformat(timespec="seconds"), "revision": d["revision"], "pages": pages,
             **feed_delta(d, previous),
-            "hashes": last, "forum_posts": len(forum), "observations": observations, "links": classify(candidates, d, previous.get("links", {}).get("seen", {})),
+            "hashes": last, "forum_posts": len(forum), "observations": observations, "links": links,
+            "forum_status": forum_status, "pending_posts": pending_posts(d, previous, links, checked or {}),
             "queue": review_queue(d, now), "github": inbox(previous.get("github", {}), fetch),
             "notes": "需浏览器核对的来源没有结论。群内线索需授权及公开复核。没有自动发布或回复。"}
 
@@ -324,6 +345,8 @@ def brief(report, d):
             "pages": {name: p["status"] + " " + p.get("delta", "") for name, p in r["pages"].items()},
             "public_sync": r.get("public_sync"), "post_checks": r.get("post_checks", {}),
             "catalog_changes": r.get("catalog_changes"), "previous_revision": r.get("previous_revision"),
+            "forum_status": r.get("forum_status", "未记录论坛采集状态"),
+            "pending_posts": [url for url in r.get("pending_posts", []) if PUBLIC_POST.fullmatch(url)][:30],
             "forum_posts": r["forum_posts"], "entry_count": len(c.all_events(d)),
             "matched_urls": len(r["links"]["matched"]), "new_or_changed_links": len(r["links"]["changes"]),
             "queue": r["queue"], "observations": r.get("observations", {}), "github": {k: {name: v.get(name) for name in ("status", "total", "changed", "open")}
@@ -362,13 +385,19 @@ def overview(report, data):
         note = report["observations"].get(item["url"])
         obs = note["date"] + " " + note["verdict"] if note else "暂无"
         lines.append(f"| [{name}]({item['url']}) | {item['status']} | {item.get('delta', '未比较')} | {obs} |")
-    lines += ["", f"论坛筛选 {report['forum_posts']} 帖。本轮各来源新增或变化链接 {len(report['links']['changes'])} 个。"
+    lines += ["", report.get("forum_status", "未记录论坛采集状态") + "。",
+              f"论坛筛选 {report['forum_posts']} 帖。本轮各来源新增或变化链接 {len(report['links']['changes'])} 个。"
               "未知链接只作线索，不代表活动已经开放。", ""]
     for item in report["links"]["changes"]:
         url = item["url"]
         c.trusted(url)
         lines.append(f"- [{urlsplit(url).hostname} 的{item['change']}链接]({url})，"
                      + ("已在库内" if item["known"] else "待人工核实"))
+    if report.get("pending_posts"):
+        lines += ["", "## 尚未完成核验的公开帖子", ""]
+        for url in report["pending_posts"]:
+            if PUBLIC_POST.fullmatch(url):
+                lines.append(f"- [核对原帖 {url.rsplit('/', 1)[-1]}]({url})")
     if checks:
         lines += ["", "## 官方活动原帖正文和入口", ""]
         for url, state in checks.items():
@@ -411,6 +440,7 @@ def main():
     now = datetime.now(c.SH).replace(tzinfo=None)
     known = set(json.loads(SOURCES.read_bytes()).values()) | {
         url for event in c.all_events(d) for url in c.links(d, event).values()}
+    known.update(url for url in prev.get("pending_posts", []) if PUBLIC_POST.fullmatch(url))
     checked = checked_sources(args.verified_file, known, now)
     live, fingerprints = False, {}
     if args.forum_live:
@@ -420,7 +450,7 @@ def main():
             live = True
         except (OSError, subprocess.SubprocessError, TypeError, KeyError, ValueError):
             print("论坛实时提取未完成，需浏览器复核。其他检查继续。")
-    report = collect(d, now, prev, forum, checked=checked, live_forum=live)
+    report = collect(d, now, prev, forum, checked=checked, live_forum=live, requested_forum=args.forum_live)
     report.update(compare_posts(fingerprints, prev))
     report["public_sync"] = public_status(d)
     atomic(dest / now.strftime("patrol-%Y%m%d-%H%M%S-%f.json"), report)

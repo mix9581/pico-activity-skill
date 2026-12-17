@@ -2,6 +2,10 @@
 // The launcher supplies a fresh task name in globalThis.picoPublicSpace.
 const name = globalThis.picoPublicSpace
 if (!name || !name.startsWith("PICO 活动维护")) throw new Error("缺少专用浏览器任务空间名称")
+const terms = globalThis.picoForumTerms
+if (!Array.isArray(terms) || !terms.length || !terms.every(t => typeof t === "string" && t.trim())) {
+  throw new Error("缺少活动关键词，请使用维护入口")
+}
 const existing = (await listTaskSpaces()).find(s => s.name === name)
 if (existing && existing.ownership !== "agent") throw new Error("任务空间由用户掌控，停止检查")
 const task = existing ? await useTaskSpace(name) : await createTaskSpace(name)
@@ -17,15 +21,16 @@ const groups = []
 for (const url of pages) {
   await p.goto(url)
   await p.waitForFunction(() => Boolean(document.querySelector(".post-title")), undefined, { timeout: 10000 })
-  const rows = await p.evaluate(() => {
-    const pattern = /活动|奖励|招募|大赛|获奖|创作|优惠|报名|公测|内测|抽奖|话题投稿|征集|体验官|联动|福利|限免|赛事|分享计划|公告/
+  const rows = await p.evaluate(words => {
     const cards = [...document.querySelectorAll(".post-title")].slice(0, 40)
-    return cards.map(node => ({
+    const posts = cards.map(node => ({
       id: node.closest("[data-content-id]")?.dataset.contentId,
       title: (node.title || node.innerText).trim().replace(/\s+/g, " ").slice(0, 96)
-    })).filter(x => /^\d{16,22}$/.test(x.id) && pattern.test(x.title) && !/[<>@]|\d{7,}/.test(x.title))
+    })).filter(x => /^\d{16,22}$/.test(x.id) && x.title)
+    if (!posts.length) throw new Error("未读到论坛帖子编号和标题")
+    return posts.filter(x => words.some(word => x.title.includes(word)) && !/[<>@]|\d{7,}/.test(x.title))
       .map(x => ({title: x.title, url: "https://bbs.picoxr.com/post/" + x.id}))
-  })
+  }, terms)
   groups.push(rows)
 }
 const reports = {}

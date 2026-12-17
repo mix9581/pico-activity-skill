@@ -19,6 +19,52 @@ def no_issues(path):
 
 
 class Maintenance(unittest.TestCase):
+    def test_pending_posts_survive_missing_pages_but_leave_after_review(self):
+        import review
+        candidate = "https://bbs.picoxr.com/post/7777777777777777777"
+
+        def unavailable(url):
+            return {"url": url, "status": "待核", "links": []}
+
+        def collect(prev, rows=(), **kwargs):
+            return p.collect(FEED, NOW, prev, rows, unavailable, no_issues, **kwargs)
+
+        rows = [{"title": "NEVER_FORWARD", "url": candidate}]
+        initial = collect({}, rows, live_forum=True)
+        self.assertEqual(initial["pending_posts"], [candidate])
+        missed = collect(initial, requested_forum=True)
+        self.assertIn("未完成", missed["forum_status"])
+        self.assertEqual(missed["pending_posts"], [candidate])
+        self.assertIn(candidate, p.overview(missed, FEED))
+        packet = review.packet(missed, FEED)
+        self.assertIn(candidate, packet)
+        self.assertNotIn("NEVER_FORWARD", packet)
+        back = collect(missed, rows, live_forum=True)
+        self.assertEqual(back["pending_posts"], [candidate])
+        self.assertEqual(back["links"]["changes"], [])
+        note = {candidate: {"date": "2026-12-17", "verdict": "已复核"}}
+        resolved = collect(back, rows, checked=note)
+        self.assertEqual(resolved["pending_posts"], [])
+        self.assertFalse(collect(resolved, rows)["pending_posts"])
+        rows[0]["title"] = "新一轮线下体验"
+        self.assertEqual(collect(resolved, rows)["pending_posts"], [candidate])
+
+    def test_offline_event_without_generic_activity_word(self):
+        title = "PICO Space Pro 深圳站快闪，来啦！"
+        url = "https://bbs.picoxr.com/post/7717123537186848795"
+        self.assertTrue(any(term in title for term in p.FORUM_TERMS))
+        self.assertTrue(p.KEYWORD.search(title))
+        self.assertFalse(p.KEYWORD.search("普通用户开箱感受"))
+        row = {"url": url, "title": title}
+        before = dict(FEED, events=[e for e in FEED["events"] if e["source"] != url])
+        fresh = p.classify([row], before, {})
+        self.assertFalse(fresh["changes"][0]["known"])
+        self.assertIn(url, p.rule_posts(FEED, NOW))
+        after = p.classify([row], FEED, fresh["seen"])
+        self.assertEqual(after["matched"], [url])
+        self.assertFalse(after["changes"])
+        self.assertEqual(p.pending_posts(FEED, {"pending_posts": [url]}, after, {}), [])
+
     def test_only_public_anchors(self):
         self.assertNotIn("hash", p.parse_page(URL, "<div id=app></div>"))
         html = ("<section>" + "测试 " * 49 + "</section><script>alert('活动')</script>"
