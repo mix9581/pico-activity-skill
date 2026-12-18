@@ -272,6 +272,36 @@ def inbox(previous, fetch=fb.gh):
     return results
 
 
+def github_reference(report, path):
+    """Show a separate, recent lookup if this reader failed. Never replace its own status or seen IDs."""
+    if not path or all(row["total"] is not None for row in report["github"].values()):
+        return {}
+    try:
+        if path.stat().st_size > 5_000_000:
+            return {}
+        other = json.loads(path.read_bytes())
+        taken = datetime.fromisoformat(other["time"])
+        age = datetime.fromisoformat(report["time"]) - taken
+        if not timedelta(0) <= age <= timedelta(minutes=15) or other["revision"] != report["revision"]:
+            return {}
+        if other["public_sync"]["source"] not in (c.RAW, c.API):
+            return {}
+        refs = {}
+        for key in ("issues", "comments"):
+            if report["github"][key]["total"] is not None:
+                continue
+            item = other["github"].get(key)
+            if not isinstance(item, dict) or item.get("status") != "已查询":
+                continue
+            count = item.get("total")
+            seen = item.get("seen")
+            if type(count) is int and isinstance(seen, dict) and count == len(seen):
+                refs[key] = {"time": taken.isoformat(timespec="seconds"), "total": count}
+        return refs
+    except (OSError, AttributeError, KeyError, TypeError, ValueError, RecursionError):
+        return {}
+
+
 def classify(rows, d, before):
     known = {url for e in c.all_events(d) for url in c.links(d, e).values()}
     seen = dict(before)
@@ -396,6 +426,7 @@ def brief(report, d):
             "catalog_changes": r.get("catalog_changes"), "previous_revision": r.get("previous_revision"),
             "forum_status": r.get("forum_status", "未记录论坛采集状态"),
             "venue_summary": r.get("venues", {}).get("summary"),
+            "github_reference": r.get("github_reference", {}),
             "pending_posts": [url for url in r.get("pending_posts", []) if PUBLIC_POST.fullmatch(url)][:30],
             "forum_posts": r["forum_posts"], "entry_count": len(c.all_events(d)),
             "matched_urls": len(r["links"]["matched"]), "new_or_changed_links": len(r["links"]["changes"]),
@@ -470,6 +501,10 @@ def overview(report, data):
         item = report["github"][key]
         count = str(item["total"]) if item["total"] is not None else "未知"
         lines.append(f"- {label} · {item['status']}，总数 {count}")
+        ref = report.get("github_reference", {}).get(key)
+        if ref:
+            lines.append(f"  - 北京时间 {ref['time'].replace('T', ' ')} 开始的另一次巡查成功记录 {ref['total']} 条。"
+                         "本次查询仍未完成。")
         rows = {entry["url"]: entry for entry in item.get("open", []) + item["changed"]}
         for obj in rows.values():
             lines.append(f"  - [#{obj['number']} {fb.KINDS[obj['kind']]}]({obj['url']}) "
@@ -488,6 +523,7 @@ def main():
     parser = argparse.ArgumentParser(description="单次巡查公开活动和仓库反馈，只在本机生成待核清单")
     parser.add_argument("--state-dir", type=Path, default=DESK)
     parser.add_argument("--forum-file", action="append", type=Path, default=[])
+    parser.add_argument("--github-reference", type=Path, help="仅在独立查询失败时另列最近巡查的反馈数量和时间")
     parser.add_argument("--verified-file", type=Path, help="手工核验记录，仅接受固定格式")
     parser.add_argument("--forum-live", action="store_true", help="本次通过 Ego 只读检查两个公开版块")
     parser.add_argument("--venues-live", action="store_true", help="在同一空间只读核对官方快闪门店名单")
@@ -519,6 +555,7 @@ def main():
     report.update(compare_posts(fingerprints, prev))
     report["venues"] = venue_report(venues, prev, args.venues_live)
     report["public_sync"] = public_status(d)
+    report["github_reference"] = github_reference(report, args.github_reference)
     atomic(dest / now.strftime("patrol-%Y%m%d-%H%M%S-%f.json"), report)
     atomic(dest / "brief.json", brief(report, d))
     atomic(path, report)
@@ -530,7 +567,13 @@ def main():
     print("论坛导入", len(forum), "已知链接", len(report["links"]["matched"]),
           "新增或变化", len(report["links"]["changes"]), "待复查", len(report["queue"]))
     for kind, r in report["github"].items():
-        print("GitHub", kind, r["status"], "总数", r["total"], "有变", len(r["changed"]))
+        if r["total"] is None:
+            print("GitHub", kind, r["status"], "总数和变化未知")
+        else:
+            print("GitHub", kind, r["status"], "总数", r["total"], "有变", len(r["changed"]))
+        if kind in report["github_reference"]:
+            ref = report["github_reference"][kind]
+            print("另列成功查询", kind, "参考巡查开始时间", ref["time"], "总数", ref["total"])
     print("线上", report["public_sync"]["status"], report["public_sync"]["revision"])
     print("本轮正文", len(fingerprints), "需复核", sum("待核" in s for s in report["post_checks"].values()))
     if args.venues_live:

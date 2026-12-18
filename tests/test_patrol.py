@@ -192,6 +192,41 @@ class Maintenance(unittest.TestCase):
         self.assertIsNone(second["comments"]["total"])
         self.assertFalse(p.inbox(second, fixture)["comments"]["changed"])
 
+    def test_fresh_feedback_reference_does_not_turn_a_failure_into_zero(self):
+        def unavailable(path):
+            if path.startswith("/issues/comments"):
+                raise ValueError("offline")
+            return []
+
+        def empty(url):
+            return {"url": url, "status": "待核", "links": []}
+
+        desktop = p.collect(FEED, NOW, {}, [], empty, no_issues)
+        desktop["public_sync"] = {"source": p.c.RAW}
+        desktop["github"]["comments"]["seen"] = {"PRIVATE_SAMPLE": "PRIVATE_HASH"}
+        desktop["github"]["comments"]["total"] = 1
+        isolated = p.collect(FEED, NOW + p.timedelta(minutes=15), {}, [], empty, unavailable)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "desktop.json"
+            p.atomic(path, desktop)
+            refs = isolated["github_reference"] = p.github_reference(isolated, path)
+            self.assertEqual(refs, {"comments": {"time": desktop["time"], "total": 1}})
+            self.assertNotIn("PRIVATE", str(p.brief(isolated, FEED)))
+            text = p.overview(isolated, FEED)
+            self.assertIn("总数 未知", text)
+            self.assertIn("记录 1 条", text)
+            self.assertIsNone(isolated["github"]["comments"]["total"])
+            self.assertFalse(isolated["github"]["comments"]["seen"])
+            for change in ({"time": "2026-12-17T11:59:59"}, {"time": "2026-12-17T12:15:01"},
+                           {"time": "invalid"}, {"revision": 1}, {"public_sync": {"source": "elsewhere"}},
+                           {"github": {"comments": {"status": "已查询", "total": 0, "seen": {"1": "a"}}}}):
+                p.atomic(path, dict(desktop, **change))
+                self.assertEqual(p.github_reference(isolated, path), {})
+            p.atomic(path, isolated)
+            self.assertEqual(p.github_reference(isolated, path), {})
+            path.write_bytes(b"incomplete")
+            self.assertEqual(p.github_reference(isolated, path), {})
+
     def test_feed_and_link_changes_are_separate(self):
         import copy
         base = p.feed_delta(FEED, {})
