@@ -1,7 +1,8 @@
 {
   "schema": 1,
-  "revision": 2026121802,
-  "checked": "2026-12-18",
+  "revision": 2026121901,
+  "checked": "2026-12-19",
+  "checked_at": "2026-12-19T00:03",
   "timezone": "Asia/Shanghai",
   "platforms": {
     "douyin": "抖音",
@@ -605,7 +606,7 @@
       "source": "https://developer-cn.picoxr.com/blog/pico-space-program-CN-is-now-live/",
       "start": "2026-10-29T00:00",
       "end": "2026-12-19T09:00",
-      "checked": "2026-12-18",
+      "checked": "2026-12-19",
       "state": "open",
       "device": null,
       "entry_links": {
@@ -636,7 +637,7 @@
       "source": "https://developer-cn.picoxr.com/blog/pico-space-program-CN-is-now-live/",
       "start": "2026-12-04T00:00",
       "end": "2026-12-19T00:00",
-      "checked": "2026-12-18",
+      "checked": "2026-12-19",
       "state": "open",
       "device": null,
       "entry_links": {
@@ -727,7 +728,7 @@
       "source": "https://bbs.picoxr.com/post/7717123537186848795",
       "start": "2026-12-19T00:00",
       "end": "2027-01-04T00:00",
-      "checked": "2026-12-18",
+      "checked": "2026-12-19",
       "state": "open",
       "device": null,
       "entry_links": {
@@ -755,7 +756,7 @@
       "source": "https://www.picoxr.com/cn/",
       "start": null,
       "end": "2026-12-19T22:00",
-      "checked": "2026-12-18",
+      "checked": "2026-12-19",
       "state": "open",
       "device": null,
       "entry_links": {

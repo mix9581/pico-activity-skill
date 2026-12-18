@@ -1,6 +1,6 @@
 # PICO 活动清单
 
-按 2026-12-18 北京时间整理，版本 2026121802。这是带日期的静态清单。查询当天状态请运行 Skill 的 list。未公布截止时间的项目要重新核对原页。
+下表显示北京时间 2026-12-19 00:03 的活动状态，版本 2026121901。运行 Skill 的 list 可查询当前状态。各项来源的核验日期见下方说明，余位以报名页为准。
 
 [安装活动助手](README.md) · [结构化活动库](skills/productivity/pico-activity/data/activities.json)
 
@@ -22,12 +22,12 @@
 | [梦境世界 · 全国竞技大赛](#dream-arena) | 已截止 | 2026-12-10 当天结束 | [原文](https://bbs.picoxr.com/post/7713832797945053235) |
 | [梦境世界 · 双 12 活动盛典](#dream-double) | 已截止 | 2026-12-13 当天结束 | [原文](https://bbs.picoxr.com/post/7713739497896624128) |
 | [PICO Space Program 2026 · 中国区开发者大赛](#space-cn) | 进行中 | 2026-12-19 09:00 前 | [原文](https://developer-cn.picoxr.com/blog/pico-space-program-CN-is-now-live/) · [Vibe Lab 网页上传](https://developer-cn.picoxr.com/vibelab/myapp) · [报名官网](https://spaceprogram-cn.picoxr.com/) · [已提交作品查询](https://spaceprogram-cn.picoxr.com/#submissions) |
-| [PICO 开发者大赛 · 三城真机调试预约](#space-lab) | 进行中 | 2026-12-18 当天结束 | [原文](https://developer-cn.picoxr.com/blog/pico-space-program-CN-is-now-live/) · [报名官网](https://spaceprogram-cn.picoxr.com/) · [真机预约表（需本人飞书）](https://my.feishu.cn/share/base/shrcnwoU2LHSfxhvJWa613BvZng) |
+| [PICO 开发者大赛 · 三城真机调试预约](#space-lab) | 已截止 | 2026-12-18 当天结束 | [原文](https://developer-cn.picoxr.com/blog/pico-space-program-CN-is-now-live/) · [报名官网](https://spaceprogram-cn.picoxr.com/) · [真机预约表（需本人飞书）](https://my.feishu.cn/share/base/shrcnwoU2LHSfxhvJWa613BvZng) |
 | [PICO 三大兴趣达人交流群招募](#clubs) | 待核实 | 按原渠道核实 | [原文](https://bbs.picoxr.com/post/7680055722790993966) |
 | [PICO NPC 体验店招募](#npc-2026) | 已截止 | 2026-11-23 当天结束 | [原文](https://bbs.picoxr.com/post/7698415475843874870) |
 | [11 月社区优质投稿获奖公告](#quality-nov) | 已截止 | 已停止收集 | [原文](https://bbs.picoxr.com/post/7712888360012824576) |
 | [Space Pro 门店一对一体验预约](#space-visit) | 进行中 | 未公布截止时间 | [原文](https://www.picoxr.com/cn/) · [报名官网](https://booking.picoxr.com/) |
-| [PICO Space Pro 深圳 K11 快闪体验与集章兑换](#shenzhen-k11) | 未开始 | 2027-01-03 当天结束 | [原文](https://bbs.picoxr.com/post/7717123537186848795) · [报名官网](https://booking.picoxr.com/booking) |
+| [PICO Space Pro 深圳 K11 快闪体验与集章兑换](#shenzhen-k11) | 进行中 | 2027-01-03 当天结束 | [原文](https://bbs.picoxr.com/post/7717123537186848795) · [报名官网](https://booking.picoxr.com/booking) |
 | [PICO Space Pro 北京华贸快闪体验](#beijing-huamao) | 进行中 | 2026-12-19 22:00 前 | [原文](https://www.picoxr.com/cn/) · [报名官网](https://booking.picoxr.com/booking) |
 | [国际赛 · Build with AI PICO Space Program](#space-intl) | 进行中 | 2027-02-02 04:00 前 | [原文](https://pico-space-program.devpost.com/rules) · [报名官网](https://pico-space-program.devpost.com/) |
 | [海外商店 · I Am Cat Bundle 优惠](#cat-global) | 待核实 | 按原渠道核实 | [原文](https://store-global.picoxr.com/en/detail/2/7711603081204776965) |
@@ -323,7 +323,7 @@
 
 ### PICO Space Program 2026 · 中国区开发者大赛
 
-核验于 2026-12-18，进行中。
+核验于 2026-12-19，进行中。
 
 开始时间为 2026-10-29 00:00。
 
@@ -345,7 +345,7 @@
 
 ### PICO 开发者大赛 · 三城真机调试预约
 
-核验于 2026-12-18，进行中。
+核验于 2026-12-19，已截止。
 
 开始时间为 2026-12-04 00:00。
 
@@ -420,7 +420,7 @@
 
 ### PICO Space Pro 深圳 K11 快闪体验与集章兑换
 
-核验于 2026-12-18，未开始。
+核验于 2026-12-19，进行中。
 
 开始时间为 2026-12-19 00:00。
 
@@ -441,7 +441,7 @@
 
 ### PICO Space Pro 北京华贸快闪体验
 
-核验于 2026-12-18，进行中。
+核验于 2026-12-19，进行中。
 
 12 月 18 日核验时，官方快闪店排期显示 18 日和 19 日可约，20 日起显示不可约。营业时间为 10:00 至 22:00。按最后一个开放日闭店时间提醒，预约可能提前满额。
 
