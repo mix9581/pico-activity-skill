@@ -285,6 +285,21 @@ class Maintenance(unittest.TestCase):
         with self.assertRaises(ValueError):
             maintain.public_links(FEED, {**lab, "manual_portal": "https://example.invalid/"})
 
+    def test_public_page_observes_actual_morning_deadline(self):
+        import maintain
+        event = dict(FEED["events"][0], id="morning", start="2026-11-01T00:00",
+                     end="2026-12-19T09:00", checked="2026-12-19", state="open")
+        dated = dict(FEED, checked="2026-12-19", events=[event], regional_events=[])
+        before = maintain.render(dict(dated, checked_at="2026-12-19T08:59"))
+        after = maintain.render(dict(dated, checked_at="2026-12-19T09:00"))
+        self.assertIn("2026-12-19 08:59", before)
+        self.assertIn("(#morning) | 进行中", before)
+        self.assertIn("(#morning) | 已截止", after)
+        with self.assertRaises(ValueError):
+            maintain.render(dict(dated, checked_at="2026-12-18T22:30"))
+        with self.assertRaises(ValueError):
+            maintain.render(dict(dated, checked_at="2026-12-19T08:30+08:00"))
+
     def test_review_packet_omits_message_bodies(self):
         import review
         def empty(url):

@@ -34,10 +34,12 @@ def public_links(d, e):
 
 
 def render(d):
-    now = catalog.stamp(d["checked"] + "T12:00")
+    # Old feeds carry a date only. Never use a future midday cutoff for a morning check.
+    now = catalog.stamp(d.get("checked_at", d["checked"] + "T00:00"))
+    catalog.require(now.date().isoformat() == d["checked"], "清单核验时刻与核验日不一致")
     lines = ["# PICO 活动清单", "",
-             f"按 {d['checked']} 北京时间整理，版本 {d['revision']}。这是带日期的静态清单。"
-             "查询当天状态请运行 Skill 的 list。未公布截止时间的项目要重新核对原页。",
+             f"下表显示北京时间 {now:%Y-%m-%d %H:%M} 的活动状态，版本 {d['revision']}。"
+             "运行 Skill 的 list 可查询当前状态。各项来源的核验日期见下方说明，余位以报名页为准。",
              "", "[安装活动助手](README.md) · [结构化活动库](skills/productivity/pico-activity/data/activities.json)",
              "", "| 活动 | 核验时状态 | 截止或计划节点 | 入口 |", "| --- | --- | --- | --- |"]
     for e in catalog.all_events(d):

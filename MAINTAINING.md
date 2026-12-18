@@ -23,7 +23,7 @@
 
 1. 找到可公开访问的原帖或主办方页面，核对发布时间、活动期、表单开放状态、适用机型、具体门槛、转载要求和重复投稿限制。群内信息只作线索。不要转存聊天原文、群标识、私有文件、未公开报名链接或个人信息。
 2. 打开报名、投稿、数据回传的实际页面。核对表名、字段标签与人工承诺项。不要试交真实表单。日期冲突应保留冲突说明，使用更早的提醒节点。未证实线索标成 unverified，报名暂停标成 closed。
-3. 编辑 [activities.json](skills/productivity/pico-activity/data/activities.json)。保留已有 ID 和历史活动，便于旧记录继续回传和领奖。修改数据即增加 revision，例如按北京时间 YYYYMMDD 加两位当日序号。顶层 checked 为这次维护日，每个条目单独标最后核验日。
+3. 编辑 [activities.json](skills/productivity/pico-activity/data/activities.json)。保留已有 ID 和历史活动，便于旧记录继续回传和领奖。修改数据即增加 revision，例如按北京时间 YYYYMMDD 加两位当日序号。顶层 checked 为这次维护日，checked_at 按北京时间填写实际核验时刻，格式为 YYYY-MM-DDTHH:MM。两者的日期须一致。静态清单按该时刻判断开始和截止，旧数据缺少时刻时取当日零点。每个条目单独标最后核验日。
 4. 运行下列命令，检查生成的 [ACTIVITIES.md](ACTIVITIES.md) 是否匹配原帖，特别是多个入口和奖励单位。公开提交前只暂存这两个公共文件。公开内容同步依赖 main 分支，GitHub 缓存可能造成短暂延迟。
 5. 从独立安装目录运行 `python -X utf8 scripts/pico.py --json sync`。检查 synced、revision 和来源，再跑 `list`、`show 活动ID`。新活动首次命中、日期变化或奖励档位改变应产生对应提醒。用户个人数据不会随更新迁移到 GitHub。
 
