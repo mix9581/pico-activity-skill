@@ -150,7 +150,7 @@ def rule_posts(data, now):
                         and c.stamp(e["end"]) + timedelta(days=40) >= now))})[:30]
 
 
-def browser_forum(dest, name=None, posts=(), check_venues=False):
+def browser_forum(dest, name=None, posts=(), check_venues=False, check_forms=False):
     """One interactive browser check. Do not touch user-owned spaces or tabs."""
     app = shutil.which("ego-browser")
     c.require(app, "本机没有 ego-browser，可改用 --forum-file")
@@ -162,8 +162,9 @@ def browser_forum(dest, name=None, posts=(), check_venues=False):
         expr = ("globalThis.picoPublicSpace=" + json.dumps(name, ensure_ascii=True)
                 + ";globalThis.picoForumTerms=" + json.dumps(FORUM_TERMS, ensure_ascii=True)
                 + ";globalThis.picoRuleIds=" + json.dumps(ids) + ";await import('" + script + "')")
+        timeout = {"venues.mjs": 210, "form-status.mjs": 300}.get(file, 65 + 12 * len(ids))
         res = subprocess.run([app, "nodejs", "-e", expr], capture_output=True, encoding="utf-8",
-                             errors="replace", timeout=210 if file == "venues.mjs" else 65 + 12 * len(ids))
+                             errors="replace", timeout=timeout)
         c.require(not res.returncode, "浏览器检查失败，请核对当前任务空间")
         return res.stdout + "\n" + res.stderr
     result = run("forum.mjs")
@@ -186,8 +187,42 @@ def browser_forum(dest, name=None, posts=(), check_venues=False):
         except (OSError, subprocess.SubprocessError, ValueError):
             # Missing venue data must not discard a successful forum scan.
             venues = None
+    forms = None
+    if check_forms:
+        try:
+            output = run("form-status.mjs")
+            payload = next((s for s in output.splitlines() if s.startswith("PICO_FORM_STATUS ")), "")
+            forms = json.loads(payload[len("PICO_FORM_STATUS "):])
+        except (OSError, subprocess.SubprocessError, ValueError):
+            forms = None
     run("finish-forum.mjs")
-    return rows, reports, venues
+    return rows, reports, venues, forms
+
+
+FORM_STATES = {"visible": "显示提交入口，未试交", "outside": "不在填写期，需按活动规则复查",
+               "closed": "页面提示停止收集", "labels": "部分字段未匹配，需核对",
+               "disabled": "提交按钮不可用，原因待核", "unknown": "本轮未确认"}
+
+
+def form_report(data, raw, previous, requested):
+    """Publish only known states for catalogued forms. A failed lookup keeps the last observation."""
+    old = previous.get("form_status", {}).get("baseline", {})
+    baseline, checks, changes = {}, {}, []
+    for name in data["forms"]:
+        before = old.get(name)
+        if isinstance(before, str) and before in FORM_STATES and before != "unknown":
+            baseline[name] = before
+        if not requested:
+            continue
+        state = raw.get(name) if isinstance(raw, dict) else None
+        if not isinstance(state, str) or state not in FORM_STATES:
+            state = "unknown"
+        checks[name] = FORM_STATES[state]
+        if state != "unknown":
+            if name in baseline and state != baseline[name]:
+                changes.append(name)
+            baseline[name] = state
+    return {"checks": checks, "changes": changes, "baseline": baseline}
 
 
 def venue_report(raw, previous, requested):
@@ -426,6 +461,8 @@ def brief(report, d):
             "catalog_changes": r.get("catalog_changes"), "previous_revision": r.get("previous_revision"),
             "forum_status": r.get("forum_status", "未记录论坛采集状态"),
             "venue_summary": r.get("venues", {}).get("summary"),
+            "form_checks": r.get("form_status", {}).get("checks", {}),
+            "changed_forms": r.get("form_status", {}).get("changes", []),
             "github_reference": r.get("github_reference", {}),
             "pending_posts": [url for url in r.get("pending_posts", []) if PUBLIC_POST.fullmatch(url)][:30],
             "forum_posts": r["forum_posts"], "entry_count": len(c.all_events(d)),
@@ -479,6 +516,13 @@ def overview(report, data):
         for url in report["pending_posts"]:
             if PUBLIC_POST.fullmatch(url):
                 lines.append(f"- [核对原帖 {url.rsplit('/', 1)[-1]}]({url})")
+    form = report.get("form_status", {})
+    if form.get("checks"):
+        lines += ["", "## 公开表单", "", "可见按钮不保证提交成功。先核对活动日期与实际资格。", ""]
+        for key, state in form["checks"].items():
+            info = data["forms"][key]
+            delta = "，状态有变" if key in form["changes"] else ""
+            lines.append(f"- [{info['title']}]({info['url']})，{state}{delta}")
     if report.get("venues"):
         result = report["venues"]
         summary = result["summary"]
@@ -527,10 +571,11 @@ def main():
     parser.add_argument("--verified-file", type=Path, help="手工核验记录，仅接受固定格式")
     parser.add_argument("--forum-live", action="store_true", help="本次通过 Ego 只读检查两个公开版块")
     parser.add_argument("--venues-live", action="store_true", help="在同一空间只读核对官方快闪门店名单")
+    parser.add_argument("--forms-live", action="store_true", help="只读核对公开表名、字段标签和入口状态")
     parser.add_argument("--space-name", help="当前已由维护者打开的专属任务空间")
     args = parser.parse_args()
-    if args.venues_live and not args.forum_live:
-        parser.error("--venues-live 需要同时指定 --forum-live")
+    if (args.venues_live or args.forms_live) and not args.forum_live:
+        parser.error("--venues-live 或 --forms-live 需要同时指定 --forum-live")
     dest = args.state_dir.expanduser().resolve()
     c.require(dest != ROOT and ROOT not in dest.parents, "请将巡查报告放在仓库以外")
     dest.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -543,10 +588,11 @@ def main():
         url for event in c.all_events(d) for url in c.links(d, event).values()}
     known.update(url for url in prev.get("pending_posts", []) if PUBLIC_POST.fullmatch(url))
     checked = checked_sources(args.verified_file, known, now)
-    live, fingerprints, venues = False, {}, None
+    live, fingerprints, venues, forms = False, {}, None, None
     if args.forum_live:
         try:
-            rows, fingerprints, venues = browser_forum(dest, args.space_name, rule_posts(d, now), args.venues_live)
+            rows, fingerprints, venues, forms = browser_forum(
+                dest, args.space_name, rule_posts(d, now), args.venues_live, args.forms_live)
             forum.extend(rows)
             live = True
         except (OSError, subprocess.SubprocessError, TypeError, KeyError, ValueError):
@@ -554,6 +600,7 @@ def main():
     report = collect(d, now, prev, forum, checked=checked, live_forum=live, requested_forum=args.forum_live)
     report.update(compare_posts(fingerprints, prev))
     report["venues"] = venue_report(venues, prev, args.venues_live)
+    report["form_status"] = form_report(d, forms, prev, args.forms_live)
     report["public_sync"] = public_status(d)
     report["github_reference"] = github_reference(report, args.github_reference)
     atomic(dest / now.strftime("patrol-%Y%m%d-%H%M%S-%f.json"), report)
@@ -578,6 +625,8 @@ def main():
     print("本轮正文", len(fingerprints), "需复核", sum("待核" in s for s in report["post_checks"].values()))
     if args.venues_live:
         print("门店", report["venues"]["summary"])
+    if args.forms_live:
+        print("公开表单", report["form_status"]["checks"], "变化", report["form_status"]["changes"])
     print(report["notes"])
 
 

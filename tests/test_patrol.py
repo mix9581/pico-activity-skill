@@ -19,6 +19,33 @@ def no_issues(path):
 
 
 class Maintenance(unittest.TestCase):
+    def test_public_form_and_later_reporting_form_have_separate_states(self):
+        rows = {"unbox": "visible", "unbox_data": "outside", "os64": "disabled",
+                "unknown_key": "PRIVATE", "community": ["PRIVATE"], "xmas": "PRIVATE"}
+        first = p.form_report(FEED, rows, {}, True)
+        self.assertNotIn("PRIVATE", str(first))
+        self.assertIn("显示提交入口", first["checks"]["unbox"])
+        self.assertIn("不在填写期", first["checks"]["unbox_data"])
+        self.assertIn("未确认", first["checks"]["xmas"])
+        self.assertEqual(first["changes"], [])
+        skipped = p.form_report(FEED, None, {"form_status": first}, False)
+        self.assertFalse(skipped["checks"])
+        failed = p.form_report(FEED, None, {"form_status": skipped}, True)
+        self.assertEqual(failed["baseline"], first["baseline"])
+        self.assertIn("未确认", failed["checks"]["unbox"])
+        rows["unbox_data"] = "visible"
+        latest = p.form_report(FEED, rows, {"form_status": failed}, True)
+        self.assertEqual(latest["changes"], ["unbox_data"])
+        def empty(url):
+            return {"url": url, "status": "待核", "links": []}
+        report = p.collect(FEED, NOW, {}, [], empty, no_issues)
+        report["form_status"] = latest
+        self.assertIn(FEED["forms"]["unbox_data"]["url"], p.overview(report, FEED))
+        self.assertIn("状态有变", p.overview(report, FEED))
+        self.assertNotIn("PRIVATE", str(p.brief(report, FEED)))
+        self.assertNotIn("baseline", p.brief(report, FEED))
+        self.assertEqual(p.brief(report, FEED)["changed_forms"], ["unbox_data"])
+
     def test_maintenance_stops_the_countdown_at_the_exact_cutoff(self):
         for deadline in ("2026-12-19T00:00", "2026-12-19T09:00"):
             cutoff = p.c.stamp(deadline)
