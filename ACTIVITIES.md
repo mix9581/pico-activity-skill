@@ -1,6 +1,6 @@
 # PICO 活动清单
 
-下表显示北京时间 2026-12-19 09:01 的活动状态，版本 2026121902。运行 Skill 的 list 可查询当前状态。各项来源的核验日期见下方说明，余位以报名页为准。
+下表显示北京时间 2026-12-19 19:12 的活动状态，版本 2026121903。运行 Skill 的 list 可查询当前状态。各项来源的核验日期见下方说明，余位以报名页为准。
 
 [安装活动助手](README.md) · [结构化活动库](skills/productivity/pico-activity/data/activities.json)
 
@@ -29,6 +29,7 @@
 | [Space Pro 门店一对一体验预约](#space-visit) | 进行中 | 未公布截止时间 | [原文](https://www.picoxr.com/cn/) · [报名官网](https://booking.picoxr.com/) |
 | [PICO Space Pro 深圳 K11 快闪体验与集章兑换](#shenzhen-k11) | 进行中 | 2027-01-03 当天结束 | [原文](https://bbs.picoxr.com/post/7717123537186848795) · [报名官网](https://booking.picoxr.com/booking) |
 | [PICO Space Pro 北京华贸快闪体验](#beijing-huamao) | 进行中 | 2026-12-19 22:00 前 | [原文](https://www.picoxr.com/cn/) · [报名官网](https://booking.picoxr.com/booking) |
+| [PICO VR 直播跨年庆典 · 每日开宝箱](#live-new-year-2026) | 进行中 | 2026-12-31 当天结束 | [原文](https://bbs.picoxr.com/post/7718720861095870464) · [论坛话题](https://bbs.picoxr.com/topic/7719741166186397734?filter=3) |
 | [国际赛 · Build with AI PICO Space Program](#space-intl) | 进行中 | 2027-02-02 04:00 前 | [原文](https://pico-space-program.devpost.com/rules) · [报名官网](https://pico-space-program.devpost.com/) |
 | [海外商店 · I Am Cat Bundle 优惠](#cat-global) | 待核实 | 按原渠道核实 | [原文](https://store-global.picoxr.com/en/detail/2/7711603081204776965) |
 | [海外商店 · Fish Quest VR 抢先体验与开发者反馈](#fish-global) | 进行中 | 未公布截止时间 | [原文](https://store-global.picoxr.com/global/detail/1/7704719584938508293) |
@@ -452,6 +453,25 @@
 线下体验 PICO Space Pro。预约页没有承诺赠品，深圳站的集章兑换规则不适用于此条。
 
 [原文](https://www.picoxr.com/cn/) · [报名官网](https://booking.picoxr.com/booking) · [预约须知](https://booking.picoxr.com/)
+
+<a id="live-new-year-2026"></a>
+
+### PICO VR 直播跨年庆典 · 每日开宝箱
+
+核验于 2026-12-19，进行中。
+
+开始时间为 2026-12-17 00:00。
+
+Space Pro 请在头显内打开「抖音 XR」。连续 14 天的最晚起步日是 12 月 18 日。12 月 19 日起从零开始最多 13 天，原帖没有说明能否补签。仍可看直播、参与人气榜。
+
+1. 12 月 17 日至 31 日每日 14:00 至 24:00 有全景才艺直播。Space Pro 用「抖音 XR」进入跨年庆典。其他适用机型可从 PICO 首页活动图、PICO 视频首页或直播间「连续开宝箱」进入。
+2. 在活动页点「一键报名」，按提示绑定快捷看播。每天进入直播间，等宝箱可开时手动开启，再回到活动页确认累计的连续天数。仅看直播不代表开箱成功。
+3. 已从 12 月 17 日或 18 日连续开箱的用户，请以活动页记录为准，满 14 天查看抽奖与兑换入口。无需在论坛发帖或另填投稿表。
+4. 人气榜可给主播点赞。原帖未把付费送礼列为取得开箱抽奖机会的前提。
+
+连续 14 天每天成功开箱可获得 1 次抽奖机会，最高可兑 199 元，实际金额以抽奖结果为准。
+
+[原文](https://bbs.picoxr.com/post/7718720861095870464) · [论坛话题](https://bbs.picoxr.com/topic/7719741166186397734?filter=3)
 
 <a id="space-intl"></a>
 
