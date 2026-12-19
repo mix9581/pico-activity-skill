@@ -19,6 +19,31 @@ def no_issues(path):
 
 
 class Maintenance(unittest.TestCase):
+    def test_hot_topic_lead_is_kept_once_and_incomplete_reads_are_explicit(self):
+        lead = {"title": "VR直播跨年庆典正式开启，抽最高199现金大奖！",
+                "url": "https://bbs.picoxr.com/post/7718720861095870464"}
+        self.assertTrue(any(t in lead["title"] for t in p.FORUM_TERMS))
+        original = {"title": "开箱活动", "url": EVENT}
+        rows, counts = p.merge_topics([original, original],
+                                      {"count": 10, "read": 9, "posts": [lead, original, lead]})
+        self.assertEqual(rows, [original, lead])
+        self.assertEqual(counts["extra"], 1)
+        self.assertIn("待核", counts["status"])
+        partial = dict(FEED, events=[e for e in FEED["events"] if e["source"] != lead["url"]])
+        links = p.classify(rows, partial, {})
+        self.assertIn(lead["url"], p.pending_posts(partial, {}, links, {}))
+        for bad in (None, {}, {"count": 1, "read": 0, "posts": []},
+                    {"count": 2, "read": 3, "posts": []},
+                    {"count": 1, "read": 1, "posts": [dict(lead, user="PRIVATE")]},
+                    {"count": 1, "read": 1, "posts": [dict(lead, url="https://invalid/")]}):
+            rows, state = p.merge_topics([original], bad)
+            self.assertEqual(rows, [original])
+            self.assertIsNone(state["extra"])
+            self.assertIn("待核", state["status"])
+        rows, full = p.merge_topics([original], {"count": 10, "read": 10, "posts": [original]})
+        self.assertEqual(full["extra"], 0)
+        self.assertEqual(full["status"], "已读取")
+
     def test_public_form_and_later_reporting_form_have_separate_states(self):
         rows = {"unbox": "visible", "unbox_data": "outside", "os64": "disabled",
                 "unknown_key": "PRIVATE", "community": ["PRIVATE"], "xmas": "PRIVATE"}

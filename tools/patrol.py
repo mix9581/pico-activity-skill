@@ -27,7 +27,8 @@ SOURCES = Path(__file__).with_name("sources.json")
 # The live browser and public HTML scans use the same Chinese event vocabulary.
 FORUM_TERMS = ("活动", "招募", "奖励", "优惠", "公测", "内测", "打卡", "福利", "体验官", "限免",
                "征集", "挑战", "赛事", "大赛", "报名", "分享计划", "获奖", "创作", "抽奖", "话题投稿",
-               "联动", "公告", "快闪", "巡展", "体验会", "见面会", "线下体验", "体验预约", "路演", "一日店长")
+               "联动", "公告", "快闪", "巡展", "体验会", "见面会", "线下体验", "体验预约", "路演", "一日店长",
+               "庆典", "跨年", "开宝箱", "现金大奖")
 KEYWORD = re.compile("|".join(map(re.escape, FORUM_TERMS)) +
                      r"|\b(?:contest|program|jam|challenge|discount|sale|offers?|rewards?|events?|festival|hackathon|beta|giveaway|pop[- ]?up)\b", re.I)
 PUBLIC_POST = re.compile(r"https://bbs\.picoxr\.com/post/\d{16,22}")
@@ -119,7 +120,10 @@ def scan(url):
 
 def import_forum(path):
     c.require(path.stat().st_size <= 240000, "论坛导入文件过大")
-    rows = json.loads(path.read_text(encoding="utf-8-sig"))
+    return public_posts(json.loads(path.read_text(encoding="utf-8-sig")))
+
+
+def public_posts(rows):
     c.require(type(rows) is list and len(rows) <= 400, "仅导入少量公开活动标题与原帖链接")
     for item in rows:
         c.require(type(item) is dict and set(item) == {"title", "url"} and
@@ -127,6 +131,26 @@ def import_forum(path):
                   not re.search(r"[\r\n<>@]|[0-9]{7,}", item["title"]) and
                   PUBLIC_POST.fullmatch(item["url"]), "论坛只接受公开帖子标题和官方帖址，不要导入用户或群聊数据")
     return rows
+
+
+def merge_topics(rows, raw):
+    """Keep section results even when a hot topic or a pinned post could not be read."""
+    records = {post["url"]: post for post in public_posts(rows)}
+    original = len(records)
+    empty = {"status": "未读到热门话题，待核", "read": 0, "count": None, "extra": None}
+    try:
+        count, read = raw["count"], raw["read"]
+        if type(count) is not int or type(read) is not int or not 0 < read <= count <= 10:
+            return list(records.values()), empty
+        pinned = public_posts(raw["posts"])
+        if len(pinned) + original > 400:
+            return list(records.values()), empty
+    except (TypeError, KeyError, ValueError):
+        return list(records.values()), empty
+    for post in pinned:
+        records.setdefault(post["url"], post)
+    return list(records.values()), {"status": "已读取" if read == count else "部分话题未读到，待核",
+                                    "read": read, "count": count, "extra": len(records) - original}
 
 
 def comments(fetch):
@@ -162,7 +186,7 @@ def browser_forum(dest, name=None, posts=(), check_venues=False, check_forms=Fal
         expr = ("globalThis.picoPublicSpace=" + json.dumps(name, ensure_ascii=True)
                 + ";globalThis.picoForumTerms=" + json.dumps(FORUM_TERMS, ensure_ascii=True)
                 + ";globalThis.picoRuleIds=" + json.dumps(ids) + ";await import('" + script + "')")
-        timeout = {"venues.mjs": 210, "form-status.mjs": 300}.get(file, 65 + 12 * len(ids))
+        timeout = {"venues.mjs": 210, "form-status.mjs": 300, "topics.mjs": 180}.get(file, 65 + 12 * len(ids))
         res = subprocess.run([app, "nodejs", "-e", expr], capture_output=True, encoding="utf-8",
                              errors="replace", timeout=timeout)
         c.require(not res.returncode, "浏览器检查失败，请核对当前任务空间")
@@ -175,8 +199,15 @@ def browser_forum(dest, name=None, posts=(), check_venues=False, check_forms=Fal
     c.require(set(reports) == set(posts))
     c.require(all(v is None or re.fullmatch(r"[0-9a-f]{64}", v) for v in reports.values()))
     c.require(isinstance(groups, list) and len(groups) == 2 and all(isinstance(g, list) for g in groups))
+    try:
+        output = run("topics.mjs")
+        payload = next((s for s in output.splitlines() if s.startswith("PICO_TOPICS ")), "")
+        topics = json.loads(payload[len("PICO_TOPICS "):])
+    except (OSError, subprocess.SubprocessError, ValueError):
+        topics = None
+    combined, topic_status = merge_topics([item for group in groups for item in group], topics)
     path = dest / "forum.json"
-    atomic(path, [item for group in groups for item in group])
+    atomic(path, combined)
     rows = import_forum(path)
     venues = None
     if check_venues:
@@ -196,7 +227,7 @@ def browser_forum(dest, name=None, posts=(), check_venues=False, check_forms=Fal
         except (OSError, subprocess.SubprocessError, ValueError):
             forms = None
     run("finish-forum.mjs")
-    return rows, reports, venues, forms
+    return rows, reports, venues, forms, topic_status
 
 
 FORM_STATES = {"visible": "显示提交入口，未试交", "outside": "不在填写期，需按活动规则复查",
@@ -460,6 +491,7 @@ def brief(report, d):
             "public_sync": r.get("public_sync"), "post_checks": r.get("post_checks", {}),
             "catalog_changes": r.get("catalog_changes"), "previous_revision": r.get("previous_revision"),
             "forum_status": r.get("forum_status", "未记录论坛采集状态"),
+            "hot_topics": r.get("hot_topics"),
             "venue_summary": r.get("venues", {}).get("summary"),
             "form_checks": r.get("form_status", {}).get("checks", {}),
             "changed_forms": r.get("form_status", {}).get("changes", []),
@@ -511,6 +543,12 @@ def overview(report, data):
         c.trusted(url)
         lines.append(f"- [{urlsplit(url).hostname} 的{item['change']}链接]({url})，"
                      + ("已在库内" if item["known"] else "待人工核实"))
+    topics = report.get("hot_topics")
+    if topics:
+        lines += ["", "## 首页热门话题", "", topics["status"] + "。"]
+        if topics["count"] is not None:
+            lines.append(f"读取 {topics['read']}/{topics['count']} 个话题。置顶帖比两个版块多覆盖 "
+                         f"{topics['extra']} 条候选，是否新活动须核对原帖。")
     if report.get("pending_posts"):
         lines += ["", "## 尚未完成核验的公开帖子", ""]
         for url in report["pending_posts"]:
@@ -588,10 +626,10 @@ def main():
         url for event in c.all_events(d) for url in c.links(d, event).values()}
     known.update(url for url in prev.get("pending_posts", []) if PUBLIC_POST.fullmatch(url))
     checked = checked_sources(args.verified_file, known, now)
-    live, fingerprints, venues, forms = False, {}, None, None
+    live, fingerprints, venues, forms, topics = False, {}, None, None, None
     if args.forum_live:
         try:
-            rows, fingerprints, venues, forms = browser_forum(
+            rows, fingerprints, venues, forms, topics = browser_forum(
                 dest, args.space_name, rule_posts(d, now), args.venues_live, args.forms_live)
             forum.extend(rows)
             live = True
@@ -599,6 +637,7 @@ def main():
             print("论坛实时提取未完成，需浏览器复核。其他检查继续。")
     report = collect(d, now, prev, forum, checked=checked, live_forum=live, requested_forum=args.forum_live)
     report.update(compare_posts(fingerprints, prev))
+    report["hot_topics"] = topics
     report["venues"] = venue_report(venues, prev, args.venues_live)
     report["form_status"] = form_report(d, forms, prev, args.forms_live)
     report["public_sync"] = public_status(d)
@@ -623,6 +662,8 @@ def main():
             print("另列成功查询", kind, "参考巡查开始时间", ref["time"], "总数", ref["total"])
     print("线上", report["public_sync"]["status"], report["public_sync"]["revision"])
     print("本轮正文", len(fingerprints), "需复核", sum("待核" in s for s in report["post_checks"].values()))
+    if topics:
+        print("首页热门话题", topics)
     if args.venues_live:
         print("门店", report["venues"]["summary"])
     if args.forms_live:
